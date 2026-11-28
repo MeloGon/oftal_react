@@ -102,7 +102,9 @@ Se conservan las mismas URLs.
 
 ### Enfoque de diseño (decisión del dueño)
 
-El objetivo es **aprender shadcn/ui**, no clonar el diseño de Flutter pixel a pixel.
+El objetivo principal del proyecto es **aprender React + TypeScript**, no clonar el diseño de Flutter
+pixel a pixel ni perder tiempo construyendo un design system desde cero. Por eso usamos shadcn/ui como
+base práctica para resolver la UI rápido y enfocar el aprendizaje en React.
 
 - **Se usa:** componentes de shadcn tal como los genera el CLI, más bloques oficiales de shadcn cuando
   encajen (p. ej. el bloque de sidebar o el de login).
@@ -431,3 +433,7 @@ La carpeta aún no es repo git; el `git init` está en el paso 1.10.
 - `git init -b main` + primer commit local realizado.
 
 **Siguiente paso exacto:** con aprobación del dueño (y opcionalmente tras conectar el remoto en GitHub), iniciar Fase 2 paso 2.1 (`src/lib/env.ts` con zod + `src/domain/` + `src/infrastructure/supabase/`).
+
+### 2026-11-28 — Aclaración de objetivo (PC Windows, Antigravity)
+
+- **Aclaración del dueño:** el objetivo del proyecto es **aprender React + TypeScript**, no aprender shadcn/ui. Se mantiene el uso de shadcn/ui tal como viene únicamente como herramienta práctica para avanzar en UI sin reconstruir `lib/shared/ui/` de Flutter y concentrar el esfuerzo y las explicaciones en React. Actualizados `AGENTS.md` y `MIGRATION_LOG.md`.

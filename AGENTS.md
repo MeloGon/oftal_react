@@ -40,10 +40,10 @@ El dueño es desarrollador Flutter senior (Riverpod, GetX, Stacked) y es nuevo e
 - Valida con zod los datos que llegan de fuera (API, storage, formularios); los tipos de TS no
   existen mientras la app corre.
 - Estado del servidor en TanStack Query; estado de cliente en Zustand.
-- UI con componentes de shadcn/ui **tal como vienen** (el objetivo es aprender shadcn). No repliques
-  el kit propio de Flutter (`lib/shared/ui/`). Busca un parecido razonable con Flutter (colores,
-  estructura), no una copia exacta. Un componente propio solo si se repite y es una composición fina
-  sobre shadcn.
+- UI con componentes de shadcn/ui **tal como vienen** (el objetivo es **aprender React + TS**, no perder
+  tiempo construyendo un kit de UI propio). No repliques el kit propio de Flutter (`lib/shared/ui/`).
+  Busca un parecido razonable con Flutter (colores, estructura), no una copia exacta. Un componente
+  propio solo si se repite y es una composición fina sobre shadcn.
 - **Casos de diseño dudosos** (shadcn no trae algo, la pantalla de Flutter no encaja bien con los
   componentes, o se puede mejorar la UX): no improvises. Actúa como diseñador de producto senior y
   **propón 2 o 3 opciones** antes de implementar. Cada una con: qué componentes de shadcn usa, por qué
