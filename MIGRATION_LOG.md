@@ -11,10 +11,10 @@
 
 | Campo | Valor |
 |---|---|
-| Fase | **Fase 1 terminada** (herramientas, Vite, Tailwind v4, shadcn/ui, tema `DsColors`, página de prueba, docs y primer commit). Esperando aprobación para la Fase 2 |
+| Fase | **Fase 2 terminada** (env con zod, `domain/`, `infrastructure/supabase/`, `AuthRepository`, `auth-store`, `QueryClient`, feature de referencia `branches` y 17 tests con Vitest). Esperando aprobación (y decisión de router: React Router v7 vs TanStack Router) para la Fase 3 |
 | Última máquina | PC Windows (2026-11-28) |
-| Git | Repo inicializado en rama `main` con primer commit local. Pendiente crear el repo en GitHub y conectar el remoto (`git remote add origin … && git push -u origin main`). |
-| Siguiente tarea | Fase 2, paso 2.1: `src/lib/env.ts` (validar `import.meta.env` con zod) y capa `domain/` + `infrastructure/supabase/` (ver Fase 2) |
+| Git | Repo local en rama `main` con commits de Fase 1 y Fase 2. Pendiente conectar remoto en GitHub (`git remote add origin … && git push -u origin main`). |
+| Siguiente tarea | Fase 3, paso 3.1: router con las mismas URLs, splash, 404, guards (`RequireAuth`, `RedirectIfAuthenticated`, `RequireRole`) y layouts (`AuthLayout`, `DashboardLayout`) |
 
 ---
 
@@ -437,3 +437,27 @@ La carpeta aún no es repo git; el `git init` está en el paso 1.10.
 ### 2026-11-28 — Aclaración de objetivo (PC Windows, Antigravity)
 
 - **Aclaración del dueño:** el objetivo del proyecto es **aprender React + TypeScript**, no aprender shadcn/ui. Se mantiene el uso de shadcn/ui tal como viene únicamente como herramienta práctica para avanzar en UI sin reconstruir `lib/shared/ui/` de Flutter y concentrar el esfuerzo y las explicaciones en React. Actualizados `AGENTS.md` y `MIGRATION_LOG.md`.
+
+### 2026-11-28 — Fase 2: dominio, infraestructura (Supabase), auth y patrón de datos (PC Windows, Antigravity)
+
+**Dependencias instaladas**
+- Runtime: `zod 4.6.7`, `@supabase/supabase-js 2.119.2`, `zustand 5.1.0`, `@tanstack/react-query 5.108.4`.
+- Dev/Test: `@tanstack/react-query-devtools 5.108.4`, `vitest 5.1.2`, `@testing-library/react 16.3.3`, `@testing-library/jest-dom 8.0.0`, `jsdom 31.0.1`.
+
+**Archivos creados / actualizados**
+- Entorno (2.1): `src/lib/env.ts` (validación zod de `import.meta.env`), `src/components/shared/MissingConfigScreen.tsx` (pantalla de falta configuración equivalente a `AppEnviroment.isConfigured`).
+- Dominio puro sin dependencias (2.2): `src/domain/` (`errors.ts` con `AppError` unión discriminada + `AppException` + switch exhaustivo `never`; `roles.ts` con `ROLES`, `UserRole`, `ROLE_LABELS`, `hasRole`, `isUserRole`; `auth.ts`, `branch.ts`, `patient.ts`, `review.ts`, `sale.ts`, `inventory.ts`, `finance.ts`, `dashboard.ts`, `index.ts`). Todos los IDs `bigint` tipados como `string`.
+- Infraestructura Supabase (2.3–2.5): `src/infrastructure/supabase/database.types.ts` (tipos de esquema dev; script `pnpm db:types` agregado a `package.json` para regenerar en vivo cuando el usuario haga `pnpm dlx supabase login` con la cuenta dueña de `optinova-db`), `client.ts` (cliente lazy tipado + `createEphemeralSupabaseClient()` con `persistSession: false` para autorización de supervisor), `error-mapper.ts`, `mappers/` (`profile.mapper.ts`, `branch.mapper.ts`, `patient.mapper.ts` con `PATIENT_COLUMNS` usando `id:id::text`), `auth.supabase.ts`, `branches.supabase.ts`, y `src/infrastructure/index.ts` (`repositories`).
+- Regla ESLint `no-restricted-imports` en `eslint.config.ts`: prohíbe importar `@supabase/supabase-js` o `infrastructure/supabase/*` fuera de `src/infrastructure/`.
+- Estado y proveedores (2.6–2.7): `src/stores/auth-store.ts` (Zustand, fábrica `createAuthStore(authRepo)` + `useAuthStore`, sin delay artificial de 1 s), `src/lib/query-client.ts` (`staleTime: 60s`, retry selectivo con `isRetryableError`, toasts globales en `QueryCache`/`MutationCache`), `src/app/repositories-context.ts`, `src/app/RepositoriesProvider.tsx`, `src/app/providers.tsx` (`AppProviders`), actualización de `src/main.tsx`.
+- Feature de referencia de punta a punta (2.8): `src/features/branches/` (`schemas.ts`, `queries.ts` con `branchKeys` + `useBranchesQuery` + `useCreateBranchMutation` + `useUpdateBranchMutation`, `components/BranchesPreviewCard.tsx`).
+- Tests Vitest (2.9): `vitest.config.ts`, `src/test/setup.ts`, `src/domain/__tests__/roles.test.ts`, `src/lib/__tests__/env.test.ts`, `src/infrastructure/supabase/mappers/__tests__/mappers.test.ts`, `src/stores/__tests__/auth-store.test.ts`, `src/features/branches/__tests__/branches-preview.test.tsx` (con repositorios falsos en memoria, probando que la UI no depende de Supabase).
+
+**Notas técnicas**
+- El servidor MCP de Supabase conectado en este equipo corresponde a otra cuenta (`dhyana-web`), por lo que `database.types.ts` se generó inicialmente fiel a `oftal_web/docs/paridad-angular/01-mapeo-esquema.md` y `oftal_web/lib/`; queda listo `pnpm db:types` para sobreescribirlo desde `optinova-db` tras `pnpm dlx supabase login`.
+- Se separaron `repositories-context.ts` (Context + hook `useRepositories`) y `RepositoriesProvider.tsx` (componente) para cumplir `react-refresh/only-export-components` y mantener Fast Refresh intacto.
+
+**Verificación**
+- `pnpm lint`, `pnpm format:check`, `pnpm test` (5 archivos, 17 tests) y `pnpm build` pasando con 0 errores y 0 advertencias.
+
+**Siguiente paso exacto:** con aprobación del dueño y confirmación de router (React Router v7 por defecto vs TanStack Router), iniciar Fase 3 paso 3.1 (router, guards y layouts).

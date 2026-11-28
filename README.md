@@ -52,16 +52,17 @@ pnpm dev
 
 ## Scripts disponibles
 
-| Comando             | Qué hace                                          | Equivalente Flutter                                 |
-| ------------------- | ------------------------------------------------- | --------------------------------------------------- |
-| `pnpm dev`          | Servidor de desarrollo con HMR                    | `flutter run -d web-server`                         |
-| `pnpm build`        | Chequeo de tipos (`tsc -b`) + build de producción | `flutter build web`                                 |
-| `pnpm preview`      | Sirve localmente el build de `dist/`              | —                                                   |
-| `pnpm lint`         | Ejecuta ESLint (strict + sin `any`)               | `flutter analyze`                                   |
-| `pnpm format`       | Formatea con Prettier + orden de clases Tailwind  | `dart format .`                                     |
-| `pnpm format:check` | Verifica formato sin modificar archivos           | `dart format --output=none --set-exit-if-changed .` |
-
-_(Los scripts `pnpm test` y `pnpm db:types` se agregarán en la Fase 2.)_
+| Comando             | Qué hace                                                                                                     | Equivalente Flutter                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| `pnpm dev`          | Servidor de desarrollo con HMR                                                                               | `flutter run -d web-server`                         |
+| `pnpm build`        | Chequeo de tipos (`tsc -b`) + build de producción                                                            | `flutter build web`                                 |
+| `pnpm preview`      | Sirve localmente el build de `dist/`                                                                         | —                                                   |
+| `pnpm lint`         | Ejecuta ESLint (strict + sin `any` + reglas de arquitectura)                                                 | `flutter analyze`                                   |
+| `pnpm format`       | Formatea con Prettier + orden de clases Tailwind                                                             | `dart format .`                                     |
+| `pnpm format:check` | Verifica formato sin modificar archivos                                                                      | `dart format --output=none --set-exit-if-changed .` |
+| `pnpm test`         | Ejecuta la suite de tests (Vitest + Testing Library)                                                         | `flutter test`                                      |
+| `pnpm test:watch`   | Corre Vitest en modo interactivo                                                                             | —                                                   |
+| `pnpm db:types`     | Regenera `src/infrastructure/supabase/database.types.ts` desde dev (solo lectura; requiere `supabase login`) | —                                                   |
 
 ## Documentación del proyecto
 

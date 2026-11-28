@@ -43,7 +43,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Toaster } from '@/components/ui/sonner'
 
 interface SwatchItem {
   label: string
@@ -100,9 +99,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* Toaster ≈ ScaffoldMessenger / overlay de notificaciones en Flutter */}
-      <Toaster theme={isDark ? 'dark' : 'light'} richColors position="top-right" />
-
       {/* Barra superior de prueba */}
       <header className="sticky top-0 z-10 border-b border-border bg-card/80 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
