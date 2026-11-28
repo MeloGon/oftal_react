@@ -1,0 +1,166 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import '@fontsource-variable/geist';
+
+/*
+ * En Tailwind v4 el tema vive aquí (≈ ThemeData + ThemeExtension<DsColors> en Flutter).
+ * Cuando <html class="dark"> está presente, se activan las variables de `.dark`.
+ */
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: 'Geist Variable', sans-serif;
+
+  /* Tokens estándar de shadcn/ui */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Extras mínimos para badges de estado (de DsColors en Flutter) */
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+
+  /* Charts y sidebar */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Escala de radios basada en --radius (8px = AppRadius.md en Flutter) */
+  --radius-sm: calc(var(--radius) * 0.75);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) * 1.5);
+  --radius-xl: calc(var(--radius) * 2);
+  --radius-2xl: calc(var(--radius) * 2.5);
+  --radius-3xl: calc(var(--radius) * 3);
+  --radius-4xl: calc(var(--radius) * 3.5);
+}
+
+/* Modo claro — valores mapeados desde DsColors.light en oftal_web */
+:root {
+  --background: #f6f7f9;
+  --foreground: #161a1f;
+  --card: #ffffff;
+  --card-foreground: #161a1f;
+  --popover: #ffffff;
+  --popover-foreground: #161a1f;
+  --primary: #1f6fe5;
+  --primary-foreground: #ffffff;
+  --secondary: #eef0f4;
+  --secondary-foreground: #161a1f;
+  --muted: #eef0f4;
+  --muted-foreground: #656b74;
+  --accent: #e7eaee;
+  --accent-foreground: #161a1f;
+  --destructive: #ce2930;
+  --destructive-foreground: #ffffff;
+  --border: #dde0e5;
+  --input: #dde0e5;
+  --ring: #1f6fe5;
+
+  --success: #198044;
+  --success-foreground: #ffffff;
+  --warning: #f5a939;
+  --warning-foreground: #0c0e13;
+
+  --chart-1: #3987ff;
+  --chart-2: #e89629;
+  --chart-3: #7fb042;
+  --chart-4: #d1375c;
+  --chart-5: #df6c32;
+
+  --radius: 0.5rem;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #3b404a;
+  --sidebar-primary: #1f6fe5;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f2f7ff;
+  --sidebar-accent-foreground: #0453bc;
+  --sidebar-border: #dde0e5;
+  --sidebar-ring: #1f6fe5;
+}
+
+/* Modo oscuro — valores mapeados desde DsColors.dark en oftal_web */
+.dark {
+  --background: #0c0e13;
+  --foreground: #f6f7f9;
+  --card: #161a1f;
+  --card-foreground: #f6f7f9;
+  --popover: #1f232a;
+  --popover-foreground: #f6f7f9;
+  --primary: #3987ff;
+  --primary-foreground: #08224b;
+  --secondary: #292e36;
+  --secondary-foreground: #f6f7f9;
+  --muted: #1f232a;
+  --muted-foreground: #8c919a;
+  --accent: #3b404a;
+  --accent-foreground: #f6f7f9;
+  --destructive: #f66d67;
+  --destructive-foreground: #0c0e13;
+  --border: #292e36;
+  --input: #292e36;
+  --ring: #70a8ff;
+
+  --success: #54c57a;
+  --success-foreground: #0c0e13;
+  --warning: #f5ae4b;
+  --warning-foreground: #0c0e13;
+
+  --chart-1: #3987ff;
+  --chart-2: #c97f14;
+  --chart-3: #6d9d2d;
+  --chart-4: #dc4b69;
+  --chart-5: #cb5a1a;
+
+  --sidebar: #111419;
+  --sidebar-foreground: #c7cbd1;
+  --sidebar-primary: #3987ff;
+  --sidebar-primary-foreground: #08224b;
+  --sidebar-accent: #08224b;
+  --sidebar-accent-foreground: #c6dcff;
+  --sidebar-border: #1f232a;
+  --sidebar-ring: #70a8ff;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  html {
+    @apply font-sans;
+  }
+}

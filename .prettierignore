@@ -1,0 +1,6 @@
+dist
+node_modules
+pnpm-lock.yaml
+MIGRATION_LOG.md
+AGENTS.md
+CLAUDE.md

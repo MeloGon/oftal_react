@@ -1,0 +1,433 @@
+# MIGRATION_LOG — oftal_web (Flutter Web) → oftal_react (Vite + React + TS)
+
+> **Protocolo multi-máquina.** Este archivo es la memoria del proyecto. Al empezar una sesión
+> (en PC o MacBook, con Claude Code o Antigravity) se lee completo antes de tocar nada. Al cerrar
+> cada fase o bloque de trabajo se añade una entrada en la **Bitácora** (al final) y se actualiza
+> **Estado actual**.
+
+---
+
+## Estado actual
+
+| Campo | Valor |
+|---|---|
+| Fase | **Fase 1 terminada** (herramientas, Vite, Tailwind v4, shadcn/ui, tema `DsColors`, página de prueba, docs y primer commit). Esperando aprobación para la Fase 2 |
+| Última máquina | PC Windows (2026-11-28) |
+| Git | Repo inicializado en rama `main` con primer commit local. Pendiente crear el repo en GitHub y conectar el remoto (`git remote add origin … && git push -u origin main`). |
+| Siguiente tarea | Fase 2, paso 2.1: `src/lib/env.ts` (validar `import.meta.env` con zod) y capa `domain/` + `infrastructure/supabase/` (ver Fase 2) |
+
+---
+
+## 1. Contexto del proyecto
+
+- **Origen:** `../oftal_web` (Flutter Web), rama **`feature/paridad-angular`**. Unas 29.5k líneas de Dart en `lib/`.
+- **Destino:** `../oftal_react` (esta carpeta), a la misma altura que `oftal_web`.
+- **Backend:** el **mismo Supabase** que usa Flutter: proyecto dev `optinova-db` (`dqofpmpyxumkzlsqcjri`).
+  Multi-organización con RLS (`organizacion_id` / `sucursal_id` en las tablas, los llena un trigger).
+- **Única referencia: `oftal_web` (Flutter).** Cualquier otra app (p. ej. una versión en Angular que
+  mencionen los docs de Flutter) se ignora. El proyecto React se construye desde cero.
+- **Backend reemplazable:** hoy es Supabase, pero el dueño quiere construir su propio backend más
+  adelante. Por eso todo acceso a datos y auth pasa por una capa de infraestructura con interfaces
+  (ver sección 3). Supabase no puede aparecer fuera de `src/infrastructure/`.
+- **Flutter sigue funcionando en paralelo.** React no modifica el esquema ni las funciones de Supabase;
+  solo lee y escribe datos igual que Flutter. Las sesiones son independientes (cada app guarda la suya).
+- **Deploy previsto:** Cloudflare Pages o Vercel (SPA estática).
+
+### Lo que hay en Flutter (inventario)
+
+| Área | Flutter | Notas para la migración |
+|---|---|---|
+| Arquitectura | Clean Architecture: `core/domain` (interfaces de repositorio) + `core/data` (datasources + repos impl) + `features/*/viewmodels` + `views` | Se conserva la separación domain/infraestructura (para poder cambiar de backend), sin `Either`. Ver sección 3 |
+| Estado | Riverpod 3 + generator, estados con Freezed | Datos del servidor con TanStack Query, estado de UI con Zustand |
+| Errores | `fpdart` `Either<Failure, T>`, `Failure` sealed (server/network/notFound/unknown) | En React lo normal es lanzar el error y que TanStack Query lo exponga como `error` |
+| Router | go_router: `ShellRoute` (splash, auth), `StatefulShellRoute.indexedStack` (dashboard), redirect por auth + rol | React Router con layouts anidados y un guard |
+| UI | `shadcn_ui` (Flutter) + Lucide + kit propio en `lib/shared/ui/` (AppTable, StatCard, Badge, Paginator, Segmented, Stepper, Skeleton, EmptyState, RowMenu, Tabs, Toast, DateField, Charts, RxTable, SupervisorAuthDialog) | **No se replica el kit propio.** Se usan componentes de shadcn/ui tal como vienen (Table, Card, Badge, Pagination, Tabs, Skeleton, Dialog, DropdownMenu, Sonner, Chart, Calendar…), solo combinados en cada pantalla. Ver "Enfoque de diseño" en la sección 2 |
+| Tema | `DsColors` (ThemeExtension claro/oscuro, ~40 tokens semánticos), `AppText` (Geist), `AppSpace`, `AppRadius`, `AppShadows`, `AppSizes`, `primary_scale.dart` (escala OKLCH a partir de un color elegido), `ThemeController` (modo, densidad, primario; guardado con la clave `optinova.theme`) | Solo se traducen las variables estándar de shadcn (fondo, texto, primario, card, muted, borde, ring, destructive, sidebar, charts) + fuente Geist + radio. Lo demás (escala OKLCH, densidad, sombras propias) no se porta |
+| Auth | `authProvider`: `signInWithPassword`, luego lee `perfiles` (rol, sucursal, `puede_cambiar_fecha`), guarda token y perfil a mano en SharedPreferences, `checking`/`authenticated`/`notAuthenticated` | Interfaz `AuthRepository` (signIn, signOut, sesión actual, cambios de sesión, perfil). La implementación de Supabase usa la persistencia de supabase-js por dentro; una futura implementación con backend propio usará su JWT/cookie. La UI no nota la diferencia. Sin el `delay` de 1 s |
+| Roles | `vendedor < supervisor < admin < megadmin`, `hasRole(role, min)`, menú y guard usan el mismo `minRole` | Se porta igual (`dashboard_nav.dart` → `dashboard-nav.ts`) |
+| Autorización de supervisor | `AuthorizationService`: un `SupabaseClient` temporal valida credenciales de otro usuario sin tocar la sesión | En web, el cliente temporal **debe** crearse con `auth: { persistSession: false, storageKey: '…' }`. Si no, pisa la sesión guardada en `localStorage` |
+| Modelos | Freezed + json_serializable en `lib/shared/models/` (patient, review, sales, sales_details, mount, resin, seller, profile, payment, expense, expense_category, audit_log, daily_payment, dashboard_summary) | Tipos generados desde la BD + tipos de dominio. Ver Fase 2 |
+| IDs grandes | `id::text` en los `select`: un `bigint` de Postgres (hasta 19 dígitos) no cabe en un `number` de JS (exacto solo hasta 2^53 − 1 = 9 007 199 254 740 991). Dart en web compila `int` a número de JS y tiene el mismo problema | **En React aplica igual:** esos ids se tipan como `string`. Ver "Notas de TypeScript" |
+| Server-side | RPC: `create_sale`, `register_payment`, `remove_mount`, `remove_resin`, `payments_report`, `sales_by_seller_summary/detail`, `dashboard_summary/activity`, `list_team_vendors`, `set_vendor_change_date_permission`, `crear_sucursal`, `editar_sucursal`, `sale_sellers`, `audit_logs_stats`, `set_branch_discount_auth`. Edge Functions: `patients-lifecycle`, `authorize-discount`, `delete-sale`, `megadmin-users` | Las llamadas se portan tal cual (`supabase.rpc`, `supabase.functions.invoke`) |
+| Otros | `pdf` (recibo), `fl_chart`, `intl` + `timeago` (es), `csv`, `mask_text_input_formatter`, `email_validator` | `@react-pdf/renderer` o `jspdf`, Recharts (charts de shadcn), `date-fns` (locale es), zod para validar |
+| Env | `--dart-define-from-file=env/dev.json` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`) | `.env.local` con `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` (+ `.env.example` en git) |
+
+### Pantallas (rutas actuales)
+
+| Ruta | Pantalla | Rol mínimo |
+|---|---|---|
+| `/` | Splash (mientras se verifica la sesión) | — |
+| `/auth/login` | Login | — |
+| `/dashboard` | Dashboard | vendedor |
+| `/dashboard/search-patient` (+ `/:id`) | Buscar paciente, archivados, ficha del paciente (revisiones/recetas, ventas, pagos) | vendedor |
+| `/dashboard/sell` | Nueva venta (wizard de 3 pasos: paciente, productos, cobro) | vendedor |
+| `/dashboard/sales-history` | Historial de ventas (abono, cambio de fecha, detalle, eliminar) | vendedor |
+| `/dashboard/expenses` | Egresos + categorías | vendedor |
+| `/dashboard/settings/appearance` | Apariencia (en React: solo modo claro/oscuro/sistema) | vendedor |
+| `/dashboard/settings/resins` | Resinas | admin |
+| `/dashboard/settings/mounts` | Armazones | admin |
+| `/dashboard/settings/payments-report` | Ingresos y egresos | supervisor |
+| `/dashboard/settings/sales-by-seller` (+ `/:name`) | Ventas por vendedor | admin |
+| `/dashboard/settings/features` | Funcionalidades | supervisor |
+| `/dashboard/settings/branches` | Sucursales | admin |
+| `/dashboard/settings/audit-logs` | Auditoría | admin |
+| `/dashboard/settings/users-management` | Usuarios | megadmin |
+
+Se conservan las mismas URLs.
+
+---
+
+## 2. Stack y decisiones
+
+| Tema | Decisión | Equivalente Flutter | Estado |
+|---|---|---|---|
+| Versión de Node | **fnm** + archivo `.node-version` (Node 24 LTS) | `fvm` + `.fvmrc` | Decidido |
+| Package manager | **pnpm**, fijado con `"packageManager"` en `package.json` (vía corepack) | `pub` + `pubspec.lock` | Decidido |
+| Build/dev server | Vite | `flutter run -d web-server` | Decidido |
+| Lenguaje | TypeScript `strict`, sin `any` (regla de ESLint `no-explicit-any` en error) | Dart null-safety | Decidido |
+| Estilos | Tailwind CSS v4 (config en CSS con `@theme`) | `ThemeData` + `ThemeExtension` | Decidido |
+| Componentes | shadcn/ui (Radix + Tailwind; el código se copia al repo) | `shadcn_ui` | Decidido |
+| Iconos | `lucide-react` | `LucideIcons` | Decidido |
+| Datos del servidor | TanStack Query | `FutureProvider`/`AsyncNotifier` (Riverpod), `FutureBuilder` | Decidido |
+| Estado de cliente/UI | Zustand (+ `persist` para tema) | `Notifier` de Riverpod / GetX controller | Decidido |
+| Router | **React Router v7** (modo declarativo/data) | go_router | Default propuesto; se puede cambiar a TanStack Router antes de la Fase 3 |
+| Formularios | react-hook-form + zod | `TextEditingController` + `Form`/validators | Decidido |
+| Fechas | date-fns (locale `es`) | `intl` + `timeago` | Decidido |
+| Charts | Recharts (componente Chart de shadcn) | `fl_chart` | Decidido |
+| Toasts | sonner (el que usa shadcn) | `toast.dart` / SnackBar | Decidido |
+| PDF de recibo | `@react-pdf/renderer` o `jspdf` | `pdf` | Se decide en la fase de Nueva venta |
+| Tests | Vitest + Testing Library (+ Playwright más adelante si hace falta) | `flutter_test` | Decidido |
+| Lint/format | ESLint (typescript-eslint strict) + Prettier (+ plugin de orden de clases Tailwind) | `flutter_lints` + `riverpod_lint` | Decidido |
+| Deploy | Cloudflare Pages o Vercel, con rewrite SPA a `index.html` | Firebase Hosting | Pendiente de elegir (Fase final) |
+
+### Enfoque de diseño (decisión del dueño)
+
+El objetivo es **aprender shadcn/ui**, no clonar el diseño de Flutter pixel a pixel.
+
+- **Se usa:** componentes de shadcn tal como los genera el CLI, más bloques oficiales de shadcn cuando
+  encajen (p. ej. el bloque de sidebar o el de login).
+- **Parecido "a ojo" con Flutter:** mismos colores principales (primario azul, fondos, bordes,
+  claro/oscuro), fuente Geist, radio de bordes parecido, misma estructura de pantallas (sidebar +
+  topbar, mismas secciones del menú, mismas tablas y formularios).
+- **No se hace:** reconstruir el kit propio de `lib/shared/ui/` (AppTable, StatCard, Segmented…), portar
+  la escala OKLCH del primario, la densidad ni las sombras/tipografía a medida.
+- **Si una pantalla pide algo que shadcn no trae**, primero se combina lo que hay. Un componente
+  propio solo cuando se repite en varias pantallas (p. ej. una tarjeta de KPI = `Card` + texto), y
+  siempre delgado, construido sobre shadcn.
+
+---
+
+## 3. Arquitectura objetivo
+
+**Qué se usa en el mercado:** la estructura más común en equipos React es **feature-based**
+(popularizada por *bulletproof-react*): una carpeta por feature con sus componentes, hooks y llamadas
+a la API. Muchos equipos llaman al backend directo desde la feature, sin interfaces de repositorio.
+
+**Qué usamos aquí y por qué:** feature-based **+ una capa de infraestructura con interfaces**
+(patrón *repository* / *ports & adapters*). El motivo es que el dueño quiere cambiar Supabase por un
+backend propio más adelante. Con esta capa, ese cambio toca una carpeta (`src/infrastructure/`) y
+una línea de configuración, no cada pantalla. Es la misma idea que el `core/domain` + `core/data` de
+Flutter, sin `Either` (en TS lo normal es lanzar el error y que TanStack Query lo exponga).
+
+```
+src/
+├── app/                    # Arranque: providers globales, router                   (≈ main.dart + MyApp)
+│   ├── providers.tsx       # QueryClientProvider, Toaster, tema                      (≈ ProviderScope)
+│   └── router.tsx          # Árbol de rutas + guards                                 (≈ app_router.dart)
+├── domain/                 # NO conoce Supabase ni React                             (≈ core/domain + shared/models)
+│   ├── patient.ts          #   type Patient + interface PatientsRepository
+│   ├── auth.ts             #   type Session, Profile + interface AuthRepository
+│   ├── errors.ts           #   AppError (union discriminada)                         (≈ Failure sealed)
+│   └── roles.ts            #   ROLES, hasRole
+├── infrastructure/         # ÚNICO lugar que conoce el backend                       (≈ core/data)
+│   ├── supabase/
+│   │   ├── client.ts
+│   │   ├── database.types.ts   # Generado desde Supabase (no se edita a mano)
+│   │   ├── mappers/            # fila de BD (snake_case) → tipo de dominio           (≈ fromJson/toJson)
+│   │   ├── auth.supabase.ts    # implements AuthRepository
+│   │   └── patients.supabase.ts# implements PatientsRepository
+│   └── index.ts            # Elige la implementación: `export const repositories = {…}`
+│                           #   (≈ infrastructure_providers.dart; cambiar de backend = cambiar aquí)
+├── components/
+│   ├── ui/                 # Generados por shadcn (button, dialog, table…)
+│   └── shared/             # Solo composiciones finas sobre shadcn que se repiten (pocas)
+├── features/
+│   └── patients/
+│       ├── queries.ts      # Hooks de TanStack Query que llaman a `repositories.patients`  (≈ providers)
+│       ├── components/     # Componentes propios de la feature                       (≈ views/widgets)
+│       ├── routes/         # Páginas (las monta el router)                            (≈ *_view.dart)
+│       └── schemas.ts      # zod: validación de formularios
+├── layouts/                # AuthLayout, DashboardLayout, Sidebar, Topbar             (≈ lib/shared/layouts)
+├── lib/                    # query-client.ts, utils.ts (cn), env.ts
+├── stores/                 # Zustand: auth, theme, ui                                 (≈ providers globales)
+└── main.tsx
+```
+
+**Reglas de dependencia**
+- `domain/` no importa nada del proyecto (ni React, ni Supabase).
+- Solo `infrastructure/` importa `@supabase/supabase-js` o `database.types.ts`. Se refuerza con una
+  regla de ESLint (`no-restricted-imports`) para que no se cuele por accidente.
+- `features/A` no importa de `features/B`. Lo compartido sube a `domain`, `components/shared` o `stores`.
+- Estado del servidor en TanStack Query; Zustand solo para estado de cliente (tema, sidebar,
+  carrito del wizard de venta). Mezclar los dos es el error más común viniendo de Riverpod.
+
+**Qué depende de Supabase aunque tengamos la capa** (para el día del backend propio):
+- La seguridad por organización/sucursal vive en la **RLS** de Postgres. Un backend propio tiene que
+  reimplementarla.
+- Las RPC (`create_sale`, `register_payment`…) y Edge Functions pasan a ser endpoints del backend
+  nuevo. En el front solo cambia su implementación en `infrastructure/`.
+
+### Equivalencias base (referencia rápida)
+
+| Flutter | React | Idea clave |
+|---|---|---|
+| `StatelessWidget` | componente función | Una función que devuelve JSX |
+| `StatefulWidget` + `setState` | `useState` | Cambiar el estado vuelve a ejecutar la función completa (re-render) |
+| `initState` / `dispose` | `useEffect(() => { …; return () => cleanup }, [])` | El array de dependencias decide cuándo se vuelve a ejecutar |
+| `didUpdateWidget` | `useEffect` con `[prop]` en las dependencias | |
+| `FutureBuilder` / `AsyncValue.when` | `useQuery` → `{ data, isPending, error }` | Con caché, reintentos y refetch incluidos |
+| Llamar a un método que muta + `ref.invalidate` | `useMutation` + `queryClient.invalidateQueries` | |
+| `ref.watch(provider)` (estado global) | `useStore(selector)` de Zustand | El selector evita re-renders innecesarios (≈ `select` de Riverpod) |
+| `InheritedWidget` / `ProviderScope` | Context / `<Provider>` | |
+| `TextEditingController` + `Form` | `useForm` (react-hook-form) + zod | |
+| `Theme.of(context).extension<DsColors>()` | clases Tailwind (`bg-primary`) leyendo variables CSS | |
+| go_router `redirect` | componente guard con `<Navigate>` o `loader` | |
+| `ShellRoute` | ruta layout con `<Outlet />` | `Outlet` ≈ el `child` del shell |
+| Freezed `copyWith` | spread `{ ...obj, campo: x }` (inmutable por convención) | |
+| `sealed class` + `switch` | union discriminada + `switch` con `never` | |
+| `abstract class Repo` + `implements` | `interface Repo` + objeto/clase que la cumple | En TS el tipado es estructural: basta con tener la misma forma, no hace falta `implements` (aunque se puede poner) |
+
+### Notas de TypeScript (para quien viene de Dart)
+
+- **Todo el proyecto es TypeScript**, nunca `.js`. TS es JavaScript con tipos: se compila a JS y lo que
+  corre en el navegador es JS. Por eso algunos detalles de JS (como el de los números) afectan aunque
+  escribamos TS.
+- **Diferencia grande con Dart: los tipos de TS desaparecen al compilar.** En Dart, `json['id'] as int`
+  revisa el tipo mientras la app corre y lanza un error si no coincide. En TS, `data as Patient` no
+  revisa nada: si el backend manda otra cosa, el error sale más tarde y lejos. Por eso los datos que
+  llegan de fuera (API, `localStorage`, formularios) se validan con **zod** en los mappers.
+- **Números:** en Dart (móvil) `int` tiene 64 bits. En JS solo existe `number` (un `double`), que guarda
+  enteros exactos hasta 9 007 199 254 740 991 (16 dígitos). Un id `bigint` de 17 dígitos como
+  `12345678901234567` llega como `12345678901234568`: el JSON lo redondea y se lee otro registro.
+  Flutter Web ya lo evita pidiendo `id::text`; en React los ids grandes se tipan como `string`.
+- `null` y `undefined`: JS tiene dos "vacíos". Con `strict`, `string | null` se trata como `String?`.
+
+---
+
+## 4. Plan de implementación
+
+Cada fase termina con: actualizar este log, resumen de archivos y conceptos, y **parar a esperar aprobación**.
+
+### Fase 1 — Herramientas, Vite, Tailwind, shadcn/ui y tema
+
+1.1 Versión de Node: instalar **fnm** (Windows: `winget install Schniz.fnm`; Mac: `brew install fnm`),
+    configurar el shell (`fnm env --use-on-cd`), crear `.node-version` con Node 24 LTS y activar
+    pnpm con `corepack enable`. Documentar los pasos para la Mac.
+1.2 `pnpm create vite@latest` (plantilla `react-ts`) dentro de `oftal_react`.
+1.3 `tsconfig` estricto (`strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `exactOptionalPropertyTypes`
+    si no estorba) + alias `@/` → `src/`.
+1.4 ESLint (typescript-eslint strict, `no-explicit-any: error`, reglas de hooks) + Prettier + plugin Tailwind.
+1.5 Tailwind v4 (`@tailwindcss/vite`).
+1.6 `shadcn init` y primeros componentes base (button, card, input, label, dialog, dropdown-menu, sonner).
+1.7 **Tema (sencillo):** rellenar solo las variables estándar que genera shadcn en `src/index.css`
+    (`--background`, `--foreground`, `--primary`, `--card`, `--muted`, `--border`, `--input`, `--ring`,
+    `--destructive`, `--sidebar-*`, `--chart-1..5`, `--radius`) con los valores de `DsColors` claro/oscuro.
+    Fuente Geist (`@fontsource-variable/geist`). Como mucho, 2 extras si hacen falta para los badges de
+    estado (`--success`, `--warning`). Nada de escala tipográfica ni sombras a medida.
+1.8 Página de prueba con algunos componentes de shadcn en claro/oscuro para comparar "a ojo" con Flutter.
+1.9 `.gitignore`, `.env.example`, `README.md` con cómo correr el proyecto en PC y Mac.
+1.10 `git init`, primer commit. El usuario crea el repo en GitHub y conecta el remoto.
+
+### Fase 2 — Dominio, infraestructura (Supabase), auth y patrón de datos
+
+2.1 `src/lib/env.ts`: validar `import.meta.env` con zod (≈ `AppEnviroment.isConfigured`, con
+    pantalla de "falta configuración").
+2.2 `src/domain/`: tipos de dominio traducidos de los modelos Dart (`PatientModel` → `Patient`, etc.),
+    con nombres en inglés y camelCase, independientes de la BD. Interfaces de repositorio
+    (≈ `core/domain/repositories`). `AppError` (≈ `Failure`), `roles.ts` (`ROLES`, `hasRole`, `ROLE_LABELS`).
+2.3 `src/infrastructure/supabase/`: generar `database.types.ts` desde el esquema de dev (solo lectura
+    del esquema; script `pnpm db:types`), cliente tipado `createClient<Database>()`, mappers con zod
+    (fila snake_case → dominio; ≈ `fromJson`/`toJson` de json_serializable). Incluye la regla de ids como texto.
+2.4 `AuthRepository` + implementación Supabase: `signIn`, `signOut`, `getCurrentSession`,
+    `onSessionChange`, `getProfile` (`perfiles`). Más `verifyCredentials(email, password, minRole)`
+    para el diálogo de supervisor (cliente temporal sin persistencia).
+2.5 `src/infrastructure/index.ts`: el objeto `repositories` que elige las implementaciones
+    (≈ `infrastructure_providers.dart`). Regla ESLint `no-restricted-imports` para Supabase fuera de
+    `infrastructure/`.
+2.6 `stores/auth-store.ts` (Zustand): `status: 'checking' | 'authenticated' | 'unauthenticated'`,
+    sesión + perfil, usando solo `repositories.auth` (≈ `authProvider`).
+2.7 `QueryClient` con defaults (staleTime, retry, errores globales a toast).
+2.8 Patrón de referencia: una feature pequeña de punta a punta (p. ej. sucursales: dominio →
+    repositorio Supabase → query hook) para fijar la plantilla que siguen las demás.
+2.9 Tests con Vitest: mappers, `hasRole` y un repositorio falso en memoria (demuestra que la UI no
+    depende de Supabase).
+
+### Fase 3 — Navegación y layouts
+
+3.1 Router con las mismas URLs; splash, 404, redirect `/dashboard/settings` → `/dashboard`.
+3.2 Guards: `RequireAuth`, `RedirectIfAuthenticated`, `RequireRole(minRole)` (≈ el `redirect` de go_router).
+3.3 `AuthLayout`, `DashboardLayout` (sidebar 256/64 px colapsable, topbar 64 px, contenido máx. 1600 px),
+    `dashboard-nav.ts` con secciones y roles, título y descripción por página (`pageData`).
+3.4 Responsive: sidebar como `Sheet` en móvil (≈ `responsive.dart` + breakpoints).
+3.5 Menú de usuario (perfil, logout) y toggle de tema.
+3.6 Code-splitting por ruta (`lazy`), algo que Flutter Web no hace igual.
+
+### Fase 4 — Login + Apariencia (modo claro/oscuro)
+
+- Login con react-hook-form + zod; errores de Supabase traducidos.
+- `stores/theme-store.ts` (Zustand `persist`): modo claro/oscuro/sistema (patrón estándar de shadcn,
+  clase `dark` en `<html>`).
+- Pantalla Apariencia con ese selector. El selector de color primario y la densidad de Flutter no
+  se portan (opcional al final, si queda tiempo).
+
+### Fase 5 — Dashboard
+
+- RPC `dashboard_summary` / `dashboard_activity`, KPIs con `Card`, `Skeleton`, `Chart` de shadcn, filtro de periodo.
+
+### Fase 6 — Pacientes
+
+- Buscar paciente (búsqueda con debounce, `escape_like`, paginación, archivados).
+- Ficha del paciente (`/:id`): datos, revisiones/recetas (`Table` de shadcn; campos de medida como en `measure_fields`), ventas y pagos.
+- Diálogo agregar/editar paciente, agregar/editar medida (formulario grande con zod), ciclo de vida
+  (Edge Function `patients-lifecycle`).
+
+### Fase 7 — Nueva venta
+
+- Wizard de 3 pasos con estado en Zustand (≈ `sell_provider`), productos (resinas/armazones),
+  descuento con autorización (`authorize-discount` + diálogo de supervisor (`Dialog` de shadcn) con cliente temporal sin
+  persistencia), RPC `create_sale`, recibo PDF.
+
+### Fase 8 — Historial de ventas
+
+- Lista + filtros (incluye vendedor, `sale_sellers`), detalle, abono (`register_payment`), cambio de
+  fecha (permiso por vendedor), eliminar (`delete-sale`).
+
+### Fase 9 — Egresos
+
+- CRUD de egresos y categorías.
+
+### Fase 10 — Inventario
+
+- Resinas y armazones (tabla, alta/edición, `remove_mount` / `remove_resin`).
+
+### Fase 11 — Reportes
+
+- Ingresos y egresos (`payments_report`), ventas por vendedor (+ detalle `/:name`).
+
+### Fase 12 — Administración
+
+- Funcionalidades (`app_config`, permisos por vendedor), Sucursales (`crear_sucursal` / `editar_sucursal`),
+  Auditoría (`audit_logs_stats`), Usuarios (Edge Function `megadmin-users`).
+
+### Fase 13 — Calidad y deploy
+
+- Revisión de accesibilidad, bundle y errores; Playwright para flujos críticos (login, venta).
+- Deploy en Cloudflare Pages o Vercel: rewrite SPA, variables de entorno, previews por rama.
+- Registrar en Supabase las URLs del dominio nuevo (Auth → URL Configuration).
+
+---
+
+## 5. Preguntas abiertas
+
+1. **Router:** React Router v7 (default) o TanStack Router. Decidir antes de la Fase 3.
+2. **Deploy:** Cloudflare Pages o Vercel. Decidir en la Fase 13 (no afecta al código).
+
+## 6. Notas de seguridad
+
+- Toda variable `VITE_*` termina en el bundle público. Solo va la **publishable/anon key**, nunca la
+  `service_role`. La seguridad real es la RLS de Supabase, igual que en Flutter.
+- `.env.local` nunca se sube a git; `.env.example` sí, con valores de ejemplo.
+
+---
+
+## Bitácora
+
+### 2026-11-28 — Fase 0: análisis y plan (PC Windows)
+
+**Archivos creados**
+- `oftal_react/MIGRATION_LOG.md` (este archivo).
+- `oftal_react/AGENTS.md`: instrucciones para cualquier agente (Claude Code, Antigravity…).
+- `oftal_react/CLAUDE.md`: solo importa `AGENTS.md` (Claude Code lee `CLAUDE.md` al arrancar).
+
+**Análisis hecho** (sin escribir código): `lib/` completo por estructura; a fondo `main.dart`,
+`app_enviroment.dart`, auth (`auth_provider`, `auth_state`, `authorization_service`), `failures.dart`,
+router (`app_router.dart`, `router_name.dart`, `dashboard_nav.dart`), DI (`infrastructure_providers.dart`),
+tema (`ds_colors.dart`, `app_tokens.dart`, `primary_scale.dart`), modelos `patient` y `profile`,
+`MODULOS.md`, `docs/paridad-angular/01-mapeo-esquema.md` y `02-diseno-y-pantallas.md`.
+
+**Decisiones**
+- Nombre `oftal_react`, repo propio. Git se inicializa al final de la Fase 1.
+- Rama fuente: `oftal_web` @ `feature/paridad-angular` (último commit visto: `39bf86d`).
+- Mismo Supabase (dev `dqofpmpyxumkzlsqcjri`), esquema nuevo en snake_case.
+- fnm + `.node-version` como equivalente de fvm. pnpm con corepack.
+- `AGENTS.md` como fuente única de instrucciones; `CLAUDE.md` solo lo importa.
+- ~~Arquitectura feature-based, sin capa domain/repository~~ (cambiado el mismo día, ver la siguiente entrada).
+- ~~Auth: confiar en la sesión de supabase-js~~ (ahora va detrás de `AuthRepository`).
+
+**Entorno de la PC:** Node 24.18.0 global, npm 12; sin fnm ni pnpm todavía.
+
+**Siguiente paso exacto:** con aprobación, Fase 1 paso 1.1 (instalar fnm, `.node-version`, corepack/pnpm).
+
+### 2026-11-28 — Fase 0 (ajustes del dueño) (PC Windows)
+
+**Archivos modificados:** `MIGRATION_LOG.md`, `AGENTS.md`.
+
+**Decisiones**
+- **Sin Angular.** Única referencia: `oftal_web`. Los tokens de diseño salen de `ds_colors.dart` /
+  `app_tokens.dart` de Flutter. Proyecto React desde cero.
+- **Backend reemplazable.** Se añade `src/domain/` (tipos + interfaces) y `src/infrastructure/`
+  (implementación Supabase + wiring). Supabase prohibido fuera de `infrastructure/` (regla ESLint).
+  Auth detrás de `AuthRepository`. Equivale a `core/domain` + `core/data` de Flutter, sin `Either`.
+- **Flutter en paralelo:** React no toca esquema, RPC ni Edge Functions; solo usa datos.
+- **Solo TypeScript.** Añadidas "Notas de TypeScript" (tipos que desaparecen al compilar → zod en la
+  frontera; ids `bigint` como `string`).
+
+**Siguiente paso exacto:** con aprobación, Fase 1 paso 1.1 (instalar fnm, `.node-version`, corepack/pnpm).
+
+### 2026-11-28 — Fase 0 (enfoque de diseño) (PC Windows)
+
+**Archivos modificados:** `MIGRATION_LOG.md`, `AGENTS.md`.
+
+**Decisión:** no se clona el diseño de Flutter. Se usan componentes de shadcn/ui tal como vienen, para
+aprender la librería, con un parecido "a ojo" (colores principales de `DsColors`, Geist, radio,
+misma estructura de pantallas). No se porta el kit `lib/shared/ui/`, ni la escala OKLCH, ni la
+densidad, ni el selector de color primario. Ver "Enfoque de diseño" en la sección 2.
+
+**Siguiente paso exacto:** con aprobación, Fase 1 paso 1.1 (instalar fnm, `.node-version`, corepack/pnpm).
+
+### 2026-11-28 — Cierre de la planificación (PC Windows, Claude Code)
+
+**Archivos modificados:** `AGENTS.md`, `MIGRATION_LOG.md`.
+
+**Decisiones**
+- La planificación se hizo con Claude Code; la ejecución sigue con **Antigravity**. Las reglas viven
+  en `AGENTS.md` (válido para ambos) y el contexto en este log.
+- Casos de diseño dudosos: el agente propone 2 o 3 opciones con criterio de diseñador senior
+  (jerarquía, datos densos, accesibilidad, consistencia, móvil), recomienda una y espera la elección.
+  Regla en `AGENTS.md`.
+
+**Siguiente paso exacto:** Fase 1 paso 1.1 (instalar fnm, `.node-version` con Node 24 LTS, `corepack enable`).
+La carpeta aún no es repo git; el `git init` está en el paso 1.10.
+
+### 2026-11-28 — Fase 1: herramientas, Vite, Tailwind v4, shadcn/ui y tema (PC Windows, Antigravity)
+
+**Entorno configurado**
+- `fnm 1.39.0`, Node `v24.22.3` (`.node-version` fijado en `24`), `pnpm 12.23.0` (`packageManager` en `package.json` vía Corepack).
+- Perfil de PowerShell (`$PROFILE`) configurado con `fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression`. Pasos para Mac documentados en `README.md`.
+
+**Archivos creados / actualizados**
+- Config base: `.node-version`, `package.json`, `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`, `vite.config.ts`, `eslint.config.ts`, `.prettierrc`, `.prettierignore`, `components.json`, `index.html`, `.gitignore`, `.env.example`, `README.md`.
+- Tema y arranque: `src/index.css` (Tailwind v4 + `@fontsource-variable/geist` + variables estándar de shadcn mapeadas desde `DsColors.light`/`DsColors.dark`, `--radius: 0.5rem`, y 2 extras `--success`/`--warning`), `src/main.tsx`, `src/lib/utils.ts`.
+- Componentes shadcn/ui (`radix-nova`, Radix UI + Lucide): `src/components/ui/` (`button`, `card`, `input`, `label`, `dialog`, `dropdown-menu`, `sonner`, `badge`).
+- Página de prueba: `src/App.tsx` (selector claro/oscuro, swatches de tokens y gráficas, botones, badges, diálogo, dropdown, formulario controlado, toasts Sonner), con comentarios comparativos React ↔ Flutter.
+
+**Decisiones técnicas de la fase**
+- `create-vite 9.4` instaló `typescript 7.0.2` y `oxlint`. Se reemplazó `oxlint` por ESLint `10.15` + Prettier (según plan) y se fijó `typescript ^6.0.0` (`6.0.3`) porque `typescript-eslint 8.74` aún requiere la API de TS 6 (cero warnings de peer dependencies).
+- En `tsconfig.app.json` se activaron `strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `noUnusedLocals`, `noUnusedParameters`, `erasableSyntaxOnly` y `noFallthroughCasesInSwitch`. Se omitió `exactOptionalPropertyTypes` para evitar fricción con las props opcionales de Radix/shadcn.
+- En `src/components/ui/sonner.tsx` se quitó `next-themes` (propio de Next.js) y se desinstaló el paquete; `Toaster` recibe `theme` por prop (en Fase 4 se conectará a `stores/theme-store.ts`).
+
+**Verificación**
+- `pnpm lint`, `pnpm format:check` y `pnpm build` pasando sin errores ni advertencias.
+- `git init -b main` + primer commit local realizado.
+
+**Siguiente paso exacto:** con aprobación del dueño (y opcionalmente tras conectar el remoto en GitHub), iniciar Fase 2 paso 2.1 (`src/lib/env.ts` con zod + `src/domain/` + `src/infrastructure/supabase/`).
