@@ -11,10 +11,10 @@
 
 | Campo | Valor |
 |---|---|
-| Fase | **Fase 2 terminada** (env con zod, `domain/`, `infrastructure/supabase/`, `AuthRepository`, `auth-store`, `QueryClient`, feature de referencia `branches` y 17 tests con Vitest). Esperando aprobación (y decisión de router: React Router v7 vs TanStack Router) para la Fase 3 |
-| Última máquina | PC Windows (2026-11-28) |
-| Git | Repo local en rama `main` con commits de Fase 1 y Fase 2. Pendiente conectar remoto en GitHub (`git remote add origin … && git push -u origin main`). |
-| Siguiente tarea | Fase 3, paso 3.1: router con las mismas URLs, splash, 404, guards (`RequireAuth`, `RedirectIfAuthenticated`, `RequireRole`) y layouts (`AuthLayout`, `DashboardLayout`) |
+| Fase | **Fase 3 terminada** (React Router v8 en modo data con code-splitting `lazy` por ruta, guards `RequireAuth`/`RedirectIfAuthenticated`/`RequireRole`, splash, 404, `AuthLayout`, `DashboardLayout` responsive con `Sheet`, `Sidebar`, `Topbar`, menú de usuario, toggle de tema y 28 tests con Vitest). Esperando aprobación para la Fase 4 |
+| Última máquina | MacBook (2026-11-29) |
+| Git | Rama `main` conectada a `origin/main` con commits de Fase 1 y Fase 2; cambios de Fase 3 listos en el árbol de trabajo |
+| Siguiente tarea | Fase 4: pantalla de Login (`react-hook-form` + `zod` + errores traducidos) y pantalla de Apariencia conectada a `stores/theme-store.ts` (claro / oscuro / sistema) |
 
 ---
 
@@ -90,7 +90,7 @@ Se conservan las mismas URLs.
 | Iconos | `lucide-react` | `LucideIcons` | Decidido |
 | Datos del servidor | TanStack Query | `FutureProvider`/`AsyncNotifier` (Riverpod), `FutureBuilder` | Decidido |
 | Estado de cliente/UI | Zustand (+ `persist` para tema) | `Notifier` de Riverpod / GetX controller | Decidido |
-| Router | **React Router v7** (modo declarativo/data) | go_router | Default propuesto; se puede cambiar a TanStack Router antes de la Fase 3 |
+| Router | **React Router** (`react-router` v8, modo data con `createBrowserRouter` y rutas `lazy`) | go_router | Decidido (Fase 3) |
 | Formularios | react-hook-form + zod | `TextEditingController` + `Form`/validators | Decidido |
 | Fechas | date-fns (locale `es`) | `intl` + `timeago` | Decidido |
 | Charts | Recharts (componente Chart de shadcn) | `fl_chart` | Decidido |
@@ -331,7 +331,7 @@ Cada fase termina con: actualizar este log, resumen de archivos y conceptos, y *
 
 ## 5. Preguntas abiertas
 
-1. **Router:** React Router v7 (default) o TanStack Router. Decidir antes de la Fase 3.
+1. ~~**Router:** React Router v7 (default) o TanStack Router.~~ Decidido en Fase 3: **React Router** (`react-router 8.5.3`, misma API que v7, modo data con `createBrowserRouter` + `lazy`).
 2. **Deploy:** Cloudflare Pages o Vercel. Decidir en la Fase 13 (no afecta al código).
 
 ## 6. Notas de seguridad
@@ -461,3 +461,36 @@ La carpeta aún no es repo git; el `git init` está en el paso 1.10.
 - `pnpm lint`, `pnpm format:check`, `pnpm test` (5 archivos, 17 tests) y `pnpm build` pasando con 0 errores y 0 advertencias.
 
 **Siguiente paso exacto:** con aprobación del dueño y confirmación de router (React Router v7 por defecto vs TanStack Router), iniciar Fase 3 paso 3.1 (router, guards y layouts).
+
+### 2026-11-29 — Fase 3: navegación, guards y layouts (MacBook, Antigravity)
+
+**Decisión de router**
+- Se eligió **React Router** (`react-router 8.5.3`, continuación directa de la API v7) en modo data (`createBrowserRouter` + `RouterProvider` + `lazy` por ruta). Mantiene un modelo mental casi 1-a-1 con `go_router` de Flutter (`<Outlet />` ≈ `child` de `ShellRoute`, `<Navigate replace />` ≈ `redirect`, `createMemoryRouter` para tests) y ofrece code-splitting automático por pantalla sin plugins de generación de código.
+
+**Dependencias y componentes shadcn añadidos**
+- Runtime: `react-router 8.5.3`.
+- shadcn/ui (`src/components/ui/`): `sheet`, `tooltip`, `separator`, `skeleton`, `avatar`.
+
+**Archivos creados / actualizados**
+- Rutas y guards (3.1–3.2):
+  - `src/app/routes.ts`: constantes `ROUTES` con las mismas URLs de `RouterName` en Flutter (incluye helpers `patientDetail(id)` y `sellerSales(name)`).
+  - `src/app/guards.tsx`: `SplashRoute` (`/`), `RequireAuth`, `RedirectIfAuthenticated` y `RequireRole(minRole)`. Durante `status === 'checking'` se muestra `SplashScreen` sin perder la URL solicitada.
+  - `src/app/router.tsx`: `appRoutes` + `router = createBrowserRouter(appRoutes)` con redirect `/dashboard/settings` → `/dashboard`, fallback 404 (`*`) y `HydrateFallback: SplashScreen`.
+  - `src/app/providers.tsx` y `src/App.tsx`: `AppLifecycle` inicializa `useAuthStore` al arrancar (`useEffect`), sincroniza `.dark` en `<html>` con `useThemeStore` (incluyendo cambios de `prefers-color-scheme`), conecta `theme` al `<Toaster>`, envuelve con `<TooltipProvider>` y monta `<RouterProvider router={router} />`.
+- Navegación, stores y layouts (3.3–3.5):
+  - `src/layouts/dashboard-nav.ts`: `DASHBOARD_NAV` (5 secciones con mismos íconos y `minRole` que Flutter), `isNavItemActive`, `getVisibleNavSections` y `getPageMeta` (≈ `pageData`).
+  - `src/stores/ui-store.ts`: Zustand `persist` (`optinova.ui`) para preferencia `sidebarCollapsed` en escritorio ancho.
+  - `src/stores/theme-store.ts`: Zustand `persist` (`optinova.theme`) con `'light' | 'dark' | 'system'` y `toggleLightDark` (listo para ampliar en la pantalla de Apariencia de Fase 4).
+  - `src/hooks/use-media-query.ts`: hook con `useSyncExternalStore` para breakpoints `≥1280 px` y `≥768 px`.
+  - `src/layouts/AuthLayout.tsx`: panel de marca con motivo de lente SVG (solo tokens CSS) + columna derecha de 560 px con `<Outlet />`.
+  - `src/layouts/Sidebar.tsx`: sidebar 256 px / 64 px con `NavLink`, indicador activo de 3 px y `Tooltip` en modo colapsado.
+  - `src/layouts/Topbar.tsx`: barra fija de 64 px con botón de menú, título/descripción, pill de sucursal, toggle de tema y `DropdownMenu` de usuario (perfil, enlace a Apariencia y cerrar sesión con limpieza de `QueryClient`).
+  - `src/layouts/DashboardLayout.tsx`: composición responsive (escritorio ancho colapsable, tablet rail 64 px + `Sheet`, móvil `Sheet`), contenido `max-w-[1600px]` y `<Suspense fallback={<RouteSkeleton />}>`.
+  - Componentes compartidos: `src/components/shared/BrandMark.tsx`, `SplashScreen.tsx`, `NotFoundPage.tsx`, `RouteSkeleton.tsx`, `ComingSoonPage.tsx`.
+- Code-splitting por ruta (3.6): 17 módulos lazy en `src/features/*/routes/` (`LoginPage`, `DashboardPage`, `SearchPatientPage`, `PatientDetailPage`, `SellPage`, `SalesHistoryPage`, `ExpensesPage`, `AppearancePage`, `ResinsPage`, `MountsPage`, `PaymentsReportPage`, `SalesBySellerPage`, `SellerSalesPage`, `FeaturesPage`, `BranchesPage` —reutilizando `BranchesPreviewCard` de Fase 2—, `AuditLogsPage`, `UsersManagementPage`). En `pnpm build` cada pantalla genera su chunk JS independiente.
+- Tests Vitest: `src/layouts/__tests__/dashboard-nav.test.ts` (3 tests) y `src/app/__tests__/router-guards.test.tsx` (8 tests: splash, redirects auth/settings, `RequireRole`, `:id`, 404, sidebar por rol, toggle tema, colapso y `Sheet` móvil).
+
+**Verificación**
+- `pnpm format:check`, `pnpm lint`, `pnpm test` (7 archivos, 28 tests) y `pnpm build` (17 chunks de ruta generados) pasando con 0 errores y 0 advertencias.
+
+**Siguiente paso exacto:** con aprobación del dueño, iniciar **Fase 4** (Login con `react-hook-form` + `zod` + errores traducidos, y pantalla de Apariencia con selector claro/oscuro/sistema conectado a `stores/theme-store.ts`).
