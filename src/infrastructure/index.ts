@@ -2,14 +2,19 @@ import type {
   AuthRepository,
   BranchesRepository,
   DashboardRepository,
+  MountsRepository,
   PatientsRepository,
+  ResinsRepository,
   ReviewsRepository,
+  SalesRepository,
 } from '@/domain'
 import { supabaseAuthRepository } from './supabase/auth.supabase'
 import { supabaseBranchesRepository } from './supabase/branches.supabase'
 import { supabaseDashboardRepository } from './supabase/dashboard.supabase'
+import { supabaseMountsRepository, supabaseResinsRepository } from './supabase/inventory.supabase'
 import { supabasePatientsRepository } from './supabase/patients.supabase'
 import { supabaseReviewsRepository } from './supabase/reviews.supabase'
+import { supabaseSalesRepository } from './supabase/sales.supabase'
 
 export interface Repositories {
   readonly auth: AuthRepository
@@ -17,6 +22,9 @@ export interface Repositories {
   readonly dashboard: DashboardRepository
   readonly patients: PatientsRepository
   readonly reviews: ReviewsRepository
+  readonly sales: SalesRepository
+  readonly mounts: MountsRepository
+  readonly resins: ResinsRepository
 }
 
 /**
@@ -30,4 +38,7 @@ export const repositories: Repositories = {
   dashboard: supabaseDashboardRepository,
   patients: supabasePatientsRepository,
   reviews: supabaseReviewsRepository,
+  sales: supabaseSalesRepository,
+  mounts: supabaseMountsRepository,
+  resins: supabaseResinsRepository,
 }

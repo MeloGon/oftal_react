@@ -3,8 +3,11 @@ import type {
   BranchesRepository,
   DashboardRepository,
   DashboardSummary,
+  MountsRepository,
   PatientsRepository,
+  ResinsRepository,
   ReviewsRepository,
+  SalesRepository,
 } from '@/domain'
 import type { Repositories } from '@/infrastructure'
 
@@ -123,6 +126,33 @@ const defaultReviewsRepo: ReviewsRepository = {
   },
 }
 
+const defaultSalesRepo: SalesRepository = {
+  async create() {
+    throw new Error('No implementado en test')
+  },
+  async listSellers() {
+    return []
+  },
+  async getBranchesRequiringDiscountAuth() {
+    return []
+  },
+  async authorizeDiscount() {
+    return undefined
+  },
+}
+
+const defaultMountsRepo: MountsRepository = {
+  async searchForSale() {
+    return { items: [], total: 0 }
+  },
+}
+
+const defaultResinsRepo: ResinsRepository = {
+  async searchForSale() {
+    return { items: [], total: 0 }
+  },
+}
+
 /** Fábrica de repositorios falsos para tests: permite sobrescribir solo los relevantes al caso. */
 export function createFakeRepositories(overrides: Partial<Repositories> = {}): Repositories {
   return {
@@ -131,5 +161,8 @@ export function createFakeRepositories(overrides: Partial<Repositories> = {}): R
     dashboard: overrides.dashboard ?? defaultDashboardRepo,
     patients: overrides.patients ?? defaultPatientsRepo,
     reviews: overrides.reviews ?? defaultReviewsRepo,
+    sales: overrides.sales ?? defaultSalesRepo,
+    mounts: overrides.mounts ?? defaultMountsRepo,
+    resins: overrides.resins ?? defaultResinsRepo,
   }
 }

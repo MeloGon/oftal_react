@@ -300,7 +300,7 @@ export interface Database {
       }
       armazones: {
         Row: {
-          id: number
+          id: string | number
           marca: string | null
           modelo: string | null
           color: string | null
@@ -498,6 +498,21 @@ export interface Database {
         }
         Relationships: []
       }
+      sucursal_config: {
+        Row: {
+          sucursal: string
+          descuento_requiere_autorizacion: boolean | null
+          organizacion_id: string | null
+        }
+        Insert: {
+          sucursal: string
+          descuento_requiere_autorizacion?: boolean | null
+        }
+        Update: {
+          descuento_requiere_autorizacion?: boolean | null
+        }
+        Relationships: []
+      }
     }
     Views: Record<string, never>
     Functions: {
@@ -527,6 +542,14 @@ export interface Database {
       dashboard_activity: {
         Args: {
           p_limit: number
+        }
+        Returns: Json
+      }
+      create_sale: {
+        Args: {
+          p_sale: Json
+          p_items: Json
+          p_payment: Json | null
         }
         Returns: Json
       }

@@ -1,3 +1,5 @@
+import type { PaginatedResult } from './patient'
+
 // Traducción de `MountModel` y `ResinModel` (`oftal_web/lib/shared/models/`).
 // `Mount.id` es `string`: los armazones heredados tienen ids bigint de hasta 17 dígitos.
 export interface Mount {
@@ -23,4 +25,25 @@ export interface Resin {
   readonly quantity: number | null
   readonly price: number | null
   readonly internalPrice: number | null
+}
+
+export interface SearchMountsForSaleParams {
+  readonly query: string
+  readonly branch: string | null
+  readonly page: number
+  readonly pageSize: number
+}
+
+export interface SearchResinsForSaleParams {
+  readonly query: string
+  readonly page: number
+  readonly pageSize: number
+}
+
+export interface MountsRepository {
+  searchForSale(params: SearchMountsForSaleParams): Promise<PaginatedResult<Mount>>
+}
+
+export interface ResinsRepository {
+  searchForSale(params: SearchResinsForSaleParams): Promise<PaginatedResult<Resin>>
 }

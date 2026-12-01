@@ -11,10 +11,10 @@
 
 | Campo | Valor |
 |---|---|
-| Fase | **Fase 6 terminada** (Pacientes: búsqueda con debounce + `escapeLike` multi-palabra, paginación server-side, archivados para `admin+`, ficha `/:id` con tabs Revisiones/Ventas/Pagos, diálogos de alta/edición de paciente y medida con tabla Rx ±0.25 + `react-hook-form` + `zod`, ciclo de vida con `patients-lifecycle` y autorización de supervisor, y 48 tests con Vitest). Esperando aprobación para la Fase 7 |
+| Fase | **Fase 7 terminada** (Nueva venta: wizard de 3 pasos en Zustand `useSellStore`, repositorios `Sales`/`Mounts`/`Resins`, catálogo paginado de armazones/resinas con control de stock, autorización de descuento vía `authorize-discount` + `SupervisorAuthDialog` reutilizable, transacción RPC `create_sale`, recibo PDF térmico 80 mm con `jspdf` lazy y 51 tests con Vitest). Esperando aprobación para la Fase 8 |
 | Última máquina | MacBook (2026-11-30) |
-| Git | Rama `main` con commits de Fase 1–5 (`554b6f7`); cambios de Fase 6 listos en el árbol de trabajo |
-| Siguiente tarea | Fase 7: Nueva venta (wizard de 3 pasos en Zustand, productos resinas/armazones, descuento con autorización `authorize-discount` + diálogo de supervisor con cliente temporal sin persistencia, RPC `create_sale`, recibo PDF) |
+| Git | Rama `main` con commits de Fase 1–6 (`a40b271`); cambios de Fase 7 listos en el árbol de trabajo |
+| Siguiente tarea | Fase 8: Historial de ventas (lista + filtros incluyendo vendedor `sale_sellers`, detalle con `venta_items`, abono `register_payment`, cambio de fecha por permiso individual, eliminar con `delete-sale`) |
 
 ---
 
@@ -95,7 +95,7 @@ Se conservan las mismas URLs.
 | Fechas | date-fns (locale `es`) | `intl` + `timeago` | Decidido |
 | Charts | Recharts (componente Chart de shadcn) | `fl_chart` | Decidido |
 | Toasts | sonner (el que usa shadcn) | `toast.dart` / SnackBar | Decidido |
-| PDF de recibo | `@react-pdf/renderer` o `jspdf` | `pdf` | Se decide en la fase de Nueva venta |
+| PDF de recibo | **`jspdf`** (importado de forma `lazy` al pulsar "Imprimir recibo") | `pdf` | Decidido (Fase 7) |
 | Tests | Vitest + Testing Library (+ Playwright más adelante si hace falta) | `flutter_test` | Decidido |
 | Lint/format | ESLint (typescript-eslint strict) + Prettier (+ plugin de orden de clases Tailwind) | `flutter_lints` + `riverpod_lint` | Decidido |
 | Deploy | Cloudflare Pages o Vercel, con rewrite SPA a `index.html` | Firebase Hosting | Pendiente de elegir (Fase final) |
@@ -583,3 +583,29 @@ La carpeta aún no es repo git; el `git init` está en el paso 1.10.
 - `pnpm format:check`, `pnpm lint`, `pnpm test` (15 archivos, 48 tests) y `pnpm build` pasando con 0 errores y 0 advertencias.
 
 **Siguiente paso exacto:** con aprobación del dueño, iniciar **Fase 7 — Nueva venta** (wizard de 3 pasos en Zustand, productos resinas/armazones, descuento con `authorize-discount` + diálogo de supervisor con cliente temporal sin persistencia, RPC `create_sale` y recibo PDF).
+
+### 2026-11-30 — Fase 7: Nueva venta (MacBook, Antigravity)
+
+**Dependencias instaladas**
+- Runtime: `jspdf 4.2.1` (elegido sobre `@react-pdf/renderer` por compatibilidad nativa con React 19/Vite, soporte directo de recibo térmico de 80 mm e importación dinámica `lazy` de 0 KB hasta imprimir).
+
+**Archivos creados / actualizados**
+- Dominio e infraestructura:
+  - `src/domain/inventory.ts` y `src/domain/sale.ts`: contratos `MountsRepository`, `ResinsRepository`, `SalesRepository` y tipos `CreateSaleLineInput`, `CreateSaleInput`, `AuthorizeDiscountInput`.
+  - `src/infrastructure/supabase/database.types.ts`: tabla `sucursal_config`, RPC `create_sale` y `armazones.id: string | number`.
+  - `src/infrastructure/supabase/mappers/inventory.mapper.ts` (`MOUNT_COLUMNS` con `id:id::text`, `RESIN_COLUMNS`), `inventory.supabase.ts`, `sales.supabase.ts` (`create_sale`, `vendedores`, `sucursal_config`, Edge Function `authorize-discount`) e `infrastructure/index.ts`.
+- Estado de cliente y componente compartido:
+  - `src/stores/sell-store.ts`: store Zustand (`useSellStore`) para el borrador del wizard (≈ `@Riverpod(keepAlive: true) Sell` — sobrevive cambios de pantalla sin perder el carrito, controla stock restante de armazones y resetea descuento/abono al modificar el carrito).
+  - `src/components/shared/SupervisorAuthDialog.tsx`: diálogo reutilizable de autorización de supervisor sobre shadcn `Dialog` + `react-hook-form` + `zod`.
+- Feature `src/features/sell/`:
+  - `queries.ts`: hooks de TanStack Query para búsqueda de pacientes, revisiones Rx, armazones, resinas, vendedores, sucursales, política de descuentos y mutaciones (`authorizeDiscount`, `createSale`, alta rápida de paciente).
+  - `receipt-pdf.ts`: `downloadSaleReceiptPdf` con `await import('jspdf')` generando recibo térmico de 80 mm idéntico a `ReceiptPdfService`.
+  - `components/PatientStep.tsx` (Paso 1 + alta rápida + tabla Rx más reciente), `ProductsStep.tsx` (Paso 2 + catálogo paginado Armazón/Resina + steppers de cantidad + carrito), `CheckoutStep.tsx` (Paso 3 + precios editables + descuento con autorización de supervisor + 6 métodos de pago), `SaleDialogs.tsx` (`SalePreviewDialog` estilo ticket + `SaleCreatedDialog` con descarga PDF) y `routes/SellPage.tsx`.
+- Tests Vitest:
+  - `src/test/fake-repositories.ts`: añadidos defaults de `sales`, `mounts` y `resins`.
+  - `src/stores/__tests__/sell-store.test.ts` (2 tests) y `src/features/sell/__tests__/sell-flow.test.tsx` (1 test completo de los 3 pasos con autorización de descuento y creación de venta).
+
+**Verificación**
+- `pnpm format:check`, `pnpm lint`, `pnpm test` (17 archivos, 51 tests) y `pnpm build` pasando con 0 errores y 0 advertencias (`jspdf` en chunk lazy independiente).
+
+**Siguiente paso exacto:** con aprobación del dueño, iniciar **Fase 8 — Historial de ventas** (lista + filtros con `sale_sellers`, detalle de ítems, abono `register_payment`, cambio de fecha por permiso individual y eliminar con `delete-sale`).
