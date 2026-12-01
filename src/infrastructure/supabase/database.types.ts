@@ -94,7 +94,7 @@ export interface Database {
       }
       pacientes: {
         Row: {
-          id: number
+          id: string | number
           nombre: string
           sucursal: string | null
           sucursal_id: number | null
@@ -130,8 +130,8 @@ export interface Database {
       }
       revisiones: {
         Row: {
-          id: number
-          paciente_id: number | null
+          id: string | number
+          paciente_id: string | number | null
           paciente_nombre: string | null
           sucursal: string | null
           fecha: string | null
@@ -164,7 +164,7 @@ export interface Database {
           observaciones: string | null
         }
         Insert: {
-          paciente_id?: number | null
+          paciente_id?: string | number | null
           paciente_nombre?: string | null
           sucursal?: string | null
           fecha?: string | null
@@ -197,7 +197,7 @@ export interface Database {
           observaciones?: string | null
         }
         Update: {
-          paciente_id?: number | null
+          paciente_id?: string | number | null
           paciente_nombre?: string | null
           sucursal?: string | null
           fecha?: string | null
@@ -239,7 +239,7 @@ export interface Database {
           fecha_actualizada: string | null
           fecha_venta_iso: string | null
           paciente_nombre: string | null
-          paciente_id: number | null
+          paciente_id: string | number | null
           autor_nombre: string | null
           total: number | null
           descuento: number | null

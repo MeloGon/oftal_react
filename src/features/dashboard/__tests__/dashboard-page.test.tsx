@@ -6,17 +6,15 @@ import { RepositoriesProvider } from '@/app/RepositoriesProvider'
 import {
   AppException,
   type ActivityEntry,
-  type AuthRepository,
   type Branch,
-  type BranchesRepository,
   type DashboardRepository,
   type DashboardSummary,
   type UserProfile,
   type UserRole,
 } from '@/domain'
-import type { Repositories } from '@/infrastructure'
 import { createAppQueryClient } from '@/lib/query-client'
 import { useAuthStore } from '@/stores/auth-store'
+import { createFakeRepositories } from '@/test/fake-repositories'
 import { DashboardPage } from '../routes/DashboardPage'
 
 function makeProfile(role: UserRole): UserProfile {
@@ -119,51 +117,25 @@ function makeSummary(overrides: Partial<DashboardSummary> = {}): DashboardSummar
   }
 }
 
-const noopAuthRepo: AuthRepository = {
-  async signIn() {
-    throw new Error('No usado')
-  },
-  async signOut() {
-    return undefined
-  },
-  async getCurrentSession() {
-    return null
-  },
-  onSessionChange() {
-    return () => undefined
-  },
-  async getProfile() {
-    throw new Error('No usado')
-  },
-  async verifyCredentials() {
-    return false
-  },
-}
-
-function makeBranchesRepo(items: Branch[] = []): BranchesRepository {
-  return {
-    async list() {
-      return items
-    },
-    async create() {
-      return undefined
-    },
-    async update() {
-      return undefined
-    },
-    async createCompany() {
-      return undefined
-    },
-  }
-}
-
 function renderDashboard(dashboardRepo: DashboardRepository, branches: Branch[] = []) {
   const queryClient = createAppQueryClient({ notifyOnError: false })
-  const fakeRepos: Repositories = {
-    auth: noopAuthRepo,
-    branches: makeBranchesRepo(branches),
+  const fakeRepos = createFakeRepositories({
+    branches: {
+      async list() {
+        return branches
+      },
+      async create() {
+        return undefined
+      },
+      async update() {
+        return undefined
+      },
+      async createCompany() {
+        return undefined
+      },
+    },
     dashboard: dashboardRepo,
-  }
+  })
 
   return render(
     <RepositoriesProvider value={fakeRepos}>

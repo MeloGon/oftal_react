@@ -4,15 +4,13 @@ import { describe, expect, it } from 'vitest'
 import { RepositoriesProvider } from '@/app/RepositoriesProvider'
 import {
   AppException,
-  type AuthRepository,
   type Branch,
   type BranchesRepository,
   type CreateBranchInput,
-  type DashboardRepository,
   type UpdateBranchInput,
 } from '@/domain'
-import type { Repositories } from '@/infrastructure'
 import { createAppQueryClient } from '@/lib/query-client'
+import { createFakeRepositories } from '@/test/fake-repositories'
 import { BranchesPreviewCard } from '../components/BranchesPreviewCard'
 
 // Repositorio falso en memoria: demuestra que los hooks de TanStack Query y la UI de React
@@ -54,43 +52,11 @@ function createInMemoryBranchesRepository(initial: Branch[]): BranchesRepository
   }
 }
 
-const noopAuthRepository: AuthRepository = {
-  async signIn() {
-    throw new Error('No implementado en este test')
-  },
-  async signOut() {
-    return undefined
-  },
-  async getCurrentSession() {
-    return null
-  },
-  onSessionChange() {
-    return () => undefined
-  },
-  async getProfile() {
-    throw new Error('No implementado en este test')
-  },
-  async verifyCredentials() {
-    return false
-  },
-}
-
-const noopDashboardRepository: DashboardRepository = {
-  async getSummary() {
-    throw new Error('No implementado en este test')
-  },
-  async getActivity() {
-    return []
-  },
-}
-
 function renderWithFakeRepositories(branchesRepository: BranchesRepository) {
   const queryClient = createAppQueryClient({ notifyOnError: false })
-  const fakeRepositories: Repositories = {
-    auth: noopAuthRepository,
+  const fakeRepositories = createFakeRepositories({
     branches: branchesRepository,
-    dashboard: noopDashboardRepository,
-  }
+  })
 
   return render(
     <RepositoriesProvider value={fakeRepositories}>

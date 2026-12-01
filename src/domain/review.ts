@@ -34,3 +34,53 @@ export interface Review {
   readonly avConRxOiCerca: string | null
   readonly observations: string | null
 }
+
+export interface ReviewMeasureFields {
+  readonly reasonConsult: string
+  readonly clinicHistory: string
+  readonly graduationType: string
+  readonly optometricDiagnosis: string
+  readonly odEsf: string
+  readonly odCil: string
+  readonly odEje: string
+  readonly odAv: string
+  readonly oiEsf: string
+  readonly oiCil: string
+  readonly oiEje: string
+  readonly oiAv: string
+  readonly add: string
+  readonly dip: string
+  readonly odCbLc: string
+  readonly odDiamLc: string
+  readonly oiCbLc: string
+  readonly oiDiamLc: string
+  readonly avSinRxOdLejos: string
+  readonly avSinRxOiLejos: string
+  readonly cvOdLejos: string
+  readonly cvOiLejos: string
+  readonly avSinRxOdCerca: string
+  readonly avSinRxOiCerca: string
+  readonly avConRxOdCerca: string
+  readonly avConRxOiCerca: string
+  readonly observations: string
+}
+
+export interface CreateReviewInput extends ReviewMeasureFields {
+  readonly patientId: string
+  readonly patientName: string
+  readonly branchName: string
+  /** Fecha en formato ISO `yyyy-MM-dd`. */
+  readonly date: string
+}
+
+export interface UpdateReviewInput extends ReviewMeasureFields {
+  readonly id: string
+}
+
+/** Contrato de acceso a medidas/revisiones (≈ `ReviewRepository` en `oftal_web`). */
+export interface ReviewsRepository {
+  listByPatient(patientId: string): Promise<Review[]>
+  create(input: CreateReviewInput): Promise<void>
+  update(input: UpdateReviewInput): Promise<void>
+  delete(id: string): Promise<void>
+}

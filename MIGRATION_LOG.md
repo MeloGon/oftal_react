@@ -11,10 +11,10 @@
 
 | Campo | Valor |
 |---|---|
-| Fase | **Fase 5 terminada** (Dashboard completo: `DashboardRepository`, RPCs `dashboard_summary` y `dashboard_activity` con mappers zod, hooks TanStack Query con `keepPreviousData`, KPIs con variación y sparklines, gráficas Recharts/shadcn, cobranza, ventas recientes, stock bajo, rankings, egresos, actividad reciente y 41 tests con Vitest). Esperando aprobación para la Fase 6 |
+| Fase | **Fase 6 terminada** (Pacientes: búsqueda con debounce + `escapeLike` multi-palabra, paginación server-side, archivados para `admin+`, ficha `/:id` con tabs Revisiones/Ventas/Pagos, diálogos de alta/edición de paciente y medida con tabla Rx ±0.25 + `react-hook-form` + `zod`, ciclo de vida con `patients-lifecycle` y autorización de supervisor, y 48 tests con Vitest). Esperando aprobación para la Fase 7 |
 | Última máquina | MacBook (2026-11-30) |
-| Git | Rama `main` con commits de Fase 1–4 sincronizados en `origin/main` (`c6da2bb`); cambios de Fase 5 listos en el árbol de trabajo |
-| Siguiente tarea | Fase 6: Pacientes (buscar paciente con debounce, `escape_like`, paginación, archivados, ficha `/:id` con revisiones/recetas, ventas, pagos, alta/edición y ciclo de vida `patients-lifecycle`) |
+| Git | Rama `main` con commits de Fase 1–5 (`554b6f7`); cambios de Fase 6 listos en el árbol de trabajo |
+| Siguiente tarea | Fase 7: Nueva venta (wizard de 3 pasos en Zustand, productos resinas/armazones, descuento con autorización `authorize-discount` + diálogo de supervisor con cliente temporal sin persistencia, RPC `create_sale`, recibo PDF) |
 
 ---
 
@@ -552,3 +552,34 @@ La carpeta aún no es repo git; el `git init` está en el paso 1.10.
 - `pnpm format:check`, `pnpm lint`, `pnpm test` (12 archivos, 41 tests) y `pnpm build` pasando con 0 errores y 0 advertencias.
 
 **Siguiente paso exacto:** con aprobación del dueño, iniciar **Fase 6 — Pacientes** (buscar paciente con debounce, `escape_like`, paginación, archivados, ficha `/:id`, diálogos de alta/edición de paciente y medida con zod, y ciclo de vida `patients-lifecycle`).
+
+### 2026-11-30 — Fase 6: Pacientes (MacBook, Antigravity)
+
+**Componentes shadcn añadidos**
+- `src/components/ui/`: `table`, `textarea`, `alert-dialog`.
+
+**Archivos creados / actualizados**
+- Dominio y utilidades:
+  - `src/lib/escape-like.ts`: `escapeLike` (doble barra para `.ilike()`) y `escapeLikeInOr` (barra simple para `.or()`).
+  - `src/hooks/use-debounce.ts`: `useDebouncedValue(value, 300)` con limpieza en `useEffect`.
+  - `src/domain/patient.ts` y `src/domain/review.ts`: interfaces `PatientsRepository`, `ReviewsRepository`, tipos de paginación, ciclo de vida (`PatientLifecycleTier`, `PatientLifecycleStatus`, `PatientLifecycleOutcome`) y campos de medida (`ReviewMeasureFields`).
+- Infraestructura Supabase:
+  - `src/infrastructure/supabase/database.types.ts`: IDs `bigint` de `pacientes`, `revisiones` y `ventas.paciente_id` tipados como `string | number` para filtrar e insertar sin `Number(id)` y preservar precisión exacta de 17+ dígitos.
+  - `src/infrastructure/supabase/mappers/`: `review.mapper.ts` (`REVIEW_COLUMNS` con `id:id::text, paciente_id:paciente_id::text`), `sale.mapper.ts` (`SALE_COLUMNS` con `paciente_id:paciente_id::text`) y `payment.mapper.ts` (`perfiles(nombre)` como objeto o arreglo).
+  - `src/infrastructure/supabase/patients.supabase.ts`, `reviews.supabase.ts` e `infrastructure/index.ts`: implementación completa (`searchTable` multi-palabra con `escapeLike` + `count: 'exact'`, `getById` con `archivado_en`, `create`/`update` detectando 0 filas por RLS, `resolveLifecycle`/`applyLifecycle`/`restore` vía Edge Function `patients-lifecycle` con extracción de `{ error }` de `FunctionsHttpError`, `getSales`, `getPayments` con `ventas!inner(paciente_id)` y CRUD de `revisiones`).
+- Feature `src/features/patients/`:
+  - `schemas.ts`: esquemas `zod` para crear paciente (teléfono 6–15 dígitos), editar paciente (sin bloquear teléfonos legados), formulario completo de medida/revisión (27 campos + fecha) y credenciales de supervisor.
+  - `queries.ts`: hooks `usePatientsTableQuery`, `usePatientDetailQuery`, `usePatientReviewsQuery`, `usePatientSalesQuery`, `usePatientPaymentsQuery`, `usePatientBranchesQuery` y mutaciones con invalidación dirigida de caché.
+  - `hooks/use-patient-lifecycle.ts` y `components/PatientLifecycleDialog.tsx`: flujo completo `none` / `reviews` (autorización de supervisor para vendedor) / `sales` (archivar solo `admin+`) / restaurar.
+  - `components/PatientFormDialog.tsx`: alta/edición con `react-hook-form`, `Controller` para `Select`, y sucursales abiertas + sucursal actual.
+  - `components/MeasureFormDialog.tsx`: formulario completo de medida con tabla Rx (`ESF`/`CIL` con pasos ±0.25 y normalización al perder foco) y secciones Consulta, Graduación, OD, OI y Datos adicionales.
+  - `components/ReviewCard.tsx`: vista de receta/revisión con tabla Rx de shadcn y tablas de lentes de contacto y agudeza visual.
+  - `routes/SearchPatientPage.tsx` y `routes/PatientDetailPage.tsx`: pantallas completas conectadas al router lazy.
+- Tests Vitest:
+  - `src/test/fake-repositories.ts`: fábrica compartida `createFakeRepositories` para desacoplar todos los tests de la lista de repositorios.
+  - `src/lib/__tests__/escape-like.test.ts` (2 tests), `src/infrastructure/supabase/mappers/__tests__/patients-mappers.test.ts` (3 tests) y `src/features/patients/__tests__/patients-flow.test.tsx` (2 tests: listado + debounce + alta validada con zod; ficha + tabla Rx + medida ±0.25 + autorización de supervisor para vendedor).
+
+**Verificación**
+- `pnpm format:check`, `pnpm lint`, `pnpm test` (15 archivos, 48 tests) y `pnpm build` pasando con 0 errores y 0 advertencias.
+
+**Siguiente paso exacto:** con aprobación del dueño, iniciar **Fase 7 — Nueva venta** (wizard de 3 pasos en Zustand, productos resinas/armazones, descuento con `authorize-discount` + diálogo de supervisor con cliente temporal sin persistencia, RPC `create_sale` y recibo PDF).

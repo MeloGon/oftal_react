@@ -6,11 +6,11 @@ import { RepositoriesProvider } from '@/app/RepositoriesProvider'
 import { appRoutes } from '@/app/router'
 import { ROUTES } from '@/app/routes'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import type { AuthSession, DashboardSummary, UserProfile, UserRole } from '@/domain'
-import type { Repositories } from '@/infrastructure'
+import type { AuthSession, UserProfile, UserRole } from '@/domain'
 import { useAuthStore } from '@/stores/auth-store'
 import { useThemeStore } from '@/stores/theme-store'
 import { useUiStore } from '@/stores/ui-store'
+import { createFakeRepositories } from '@/test/fake-repositories'
 
 function makeSession(): AuthSession {
   return {
@@ -51,75 +51,27 @@ function mockViewport(width: number) {
   })
 }
 
-const stubSummary: DashboardSummary = {
-  scope: 'mine',
-  branch: 'Sucursal Matriz',
-  today: '2026-11-30',
-  period: 'today',
-  mySales: { total: 0, previousTotal: 0, series: [], count: 0 },
-  income: null,
-  receivable: 0,
-  patients: 0,
-  collectionsTotal: 0,
-  collectionsCount: 0,
-  buckets: [],
-  topDebts: [],
-  lowStockCount: 0,
-  outOfStockCount: 0,
-  lowStock: [],
-  topBrands: [],
-  topModels: [],
-  sellerRanking: null,
-  salesByDay: [],
-  paymentMethods: null,
-  expensesMonth: null,
-  recentSales: [],
-}
-
-const stubRepositories: Repositories = {
-  auth: {
-    async signIn() {
-      throw new Error('No implementado en test de router')
-    },
-    async signOut() {
-      return undefined
-    },
-    async getCurrentSession() {
-      return null
-    },
-    onSessionChange() {
-      return () => undefined
-    },
-    async getProfile() {
-      throw new Error('No implementado en test de router')
-    },
-    async verifyCredentials() {
-      return false
+const stubRepositories = createFakeRepositories({
+  patients: {
+    ...createFakeRepositories().patients,
+    async getById(id) {
+      return {
+        archived: false,
+        patient: {
+          id,
+          name: `PACIENTE ${id}`,
+          branch: 'Sucursal Matriz',
+          registerDate: '2026-11-30',
+          birthDate: '',
+          phone: '999111222',
+          secondaryPhone: '',
+          observations: '',
+          gender: '',
+        },
+      }
     },
   },
-  branches: {
-    async list() {
-      return []
-    },
-    async create() {
-      return undefined
-    },
-    async update() {
-      return undefined
-    },
-    async createCompany() {
-      return undefined
-    },
-  },
-  dashboard: {
-    async getSummary() {
-      return stubSummary
-    },
-    async getActivity() {
-      return []
-    },
-  },
-}
+})
 
 function renderAtRoute(initialPath: string) {
   const queryClient = new QueryClient({
@@ -244,7 +196,7 @@ describe('router, guards y DashboardLayout', () => {
     })
 
     renderAtRoute(ROUTES.patientDetail('90071992547409931'))
-    expect(await screen.findByText(/id = 90071992547409931/)).toBeInTheDocument()
+    expect(await screen.findByText('PACIENTE 90071992547409931')).toBeInTheDocument()
 
     renderAtRoute('/ruta/que/no/existe')
     expect(screen.getByText('Página no encontrada')).toBeInTheDocument()
