@@ -11,10 +11,10 @@
 
 | Campo | Valor |
 |---|---|
-| Fase | **Fase 3 terminada** (React Router v8 en modo data con code-splitting `lazy` por ruta, guards `RequireAuth`/`RedirectIfAuthenticated`/`RequireRole`, splash, 404, `AuthLayout`, `DashboardLayout` responsive con `Sheet`, `Sidebar`, `Topbar`, menú de usuario, toggle de tema y 28 tests con Vitest). Esperando aprobación para la Fase 4 |
-| Última máquina | MacBook (2026-11-29) |
-| Git | Rama `main` conectada a `origin/main` con commits de Fase 1 y Fase 2; cambios de Fase 3 listos en el árbol de trabajo |
-| Siguiente tarea | Fase 4: pantalla de Login (`react-hook-form` + `zod` + errores traducidos) y pantalla de Apariencia conectada a `stores/theme-store.ts` (claro / oscuro / sistema) |
+| Fase | **Fase 4 terminada y probada en vivo** (Login con `react-hook-form` + `zod` + errores traducidos, `stores/theme-store.ts` validado con zod + `persist`, pantalla Apariencia claro/oscuro/sistema, login real verificado contra `optinova-db` y 35 tests con Vitest). Lista para **Fase 5** |
+| Última máquina | MacBook (2026-11-30) |
+| Git | Rama `main` sincronizada con `origin/main` (commits de Fase 1, 2, 3 y 4) |
+| Siguiente tarea | Fase 5: Dashboard (RPC `dashboard_summary` / `dashboard_activity`, KPIs con `Card`, `Skeleton`, `Chart` de shadcn y filtro de periodo) |
 
 ---
 
@@ -494,3 +494,28 @@ La carpeta aún no es repo git; el `git init` está en el paso 1.10.
 - `pnpm format:check`, `pnpm lint`, `pnpm test` (7 archivos, 28 tests) y `pnpm build` (17 chunks de ruta generados) pasando con 0 errores y 0 advertencias.
 
 **Siguiente paso exacto:** con aprobación del dueño, iniciar **Fase 4** (Login con `react-hook-form` + `zod` + errores traducidos, y pantalla de Apariencia con selector claro/oscuro/sistema conectado a `stores/theme-store.ts`).
+
+### 2026-11-29 — Fase 4: Login + Apariencia (MacBook, Antigravity)
+
+**Dependencias instaladas**
+- Runtime: `react-hook-form 7.92.0`, `@hookform/resolvers 7.0.9`.
+
+**Archivos creados / actualizados**
+- Login (`react-hook-form` + `zod`):
+  - `src/features/auth/schemas.ts`: `loginSchema` (correo recortado + formato válido, contraseña mínima de 6 caracteres) y tipo inferido `LoginFormValues`.
+  - `src/features/auth/routes/LoginPage.tsx`: formulario completo dentro de `AuthLayout` con `useForm` + `zodResolver`, toggle mostrar/ocultar contraseña, alerta inline accesible (`role="alert"`) usando `setError('root', ...)`, estado de carga (`isSubmitting`), toast de confirmación y redirección automática vía `RedirectIfAuthenticated`.
+  - `src/infrastructure/supabase/error-mapper.ts`, `src/infrastructure/supabase/auth.supabase.ts`, `src/infrastructure/supabase/mappers/profile.mapper.ts` y `src/infrastructure/supabase/database.types.ts`: ampliación de traducciones al español para errores de Supabase Auth; ajuste de `fetchProfile` a `from('perfiles').select('*')` (igual que Flutter) tomando `email` desde la sesión de `auth.users` (ya que `public.perfiles` no tiene columna `email`).
+- Tema y Apariencia:
+  - `src/stores/theme-store.ts`: validación con `zod` al rehidratar `localStorage` (`optinova.theme`) para caer de forma segura a `'system'` si el almacenamiento está corrupto.
+  - `src/features/appearance/routes/AppearancePage.tsx`: selector accesible (`radiogroup`) con Claro / Oscuro / Sistema, indicador del tema resuelto cuando está en Sistema y tarjeta de vista previa (botones, input, badges, montos y tabla de muestra).
+- Tests Vitest:
+  - `src/features/auth/__tests__/login-page.test.tsx` (4 tests: validación zod, visibilidad de contraseña, envío con correo recortado y error de auth inline).
+  - `src/infrastructure/supabase/__tests__/error-mapper.test.ts` (2 tests: traducción de `AuthApiError` y mapeo de PostgREST/red/Zod).
+  - `src/features/appearance/__tests__/appearance-page.test.tsx` (1 test: cambio Claro/Oscuro/Sistema, clase `.dark` en `<html>` y persistencia en `localStorage`).
+  - Ajuste en `src/app/__tests__/router-guards.test.tsx` para el título final `Inicia sesión`.
+
+**Verificación**
+- `pnpm format:check`, `pnpm lint`, `pnpm test` (10 archivos, 35 tests) y `pnpm build` pasando con 0 errores y 0 advertencias.
+- Prueba manual en vivo contra **`optinova-db`** (`dqofpmpyxumkzlsqcjri`): inicio de sesión real y entrada al `DashboardLayout` verificados correctamente. (Recordatorio multi-máquina: `.env.local` no se sube a Git; en cada máquina debe apuntar a `dqofpmpyxumkzlsqcjri` igual que `oftal_web/env/dev.json`, nunca a `oftal-test-web`).
+
+**Siguiente paso exacto:** iniciar **Fase 5 — Dashboard** (RPC `dashboard_summary` y `dashboard_activity`, KPIs con `Card`, `Skeleton`, `Chart` de shadcn/Recharts y filtro de periodo).

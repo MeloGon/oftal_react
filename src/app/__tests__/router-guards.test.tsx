@@ -101,7 +101,7 @@ describe('router, guards y DashboardLayout', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe(ROUTES.login)
     })
-    expect(await screen.findByText('Iniciar sesión')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
   })
 
   it('redirige `/auth/login` a `/dashboard` si el usuario ya está autenticado', async () => {

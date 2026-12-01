@@ -1,7 +1,10 @@
+import { z } from 'zod'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export type ThemeMode = 'light' | 'dark' | 'system'
+const themeModeSchema = z.enum(['light', 'dark', 'system'])
+
+export type ThemeMode = z.infer<typeof themeModeSchema>
 export type ResolvedTheme = 'light' | 'dark'
 
 /** Consulta el tema del sistema operativo usando `matchMedia` (≈ `MediaQuery.platformBrightnessOf`). */
@@ -33,8 +36,12 @@ export interface ThemeStoreState {
   toggleLightDark: () => void
 }
 
+const persistedThemeSchema = z.object({
+  mode: themeModeSchema,
+})
+
 // Store de tema persistido en localStorage (≈ `ThemeController` en `oftal_web` con clave `optinova.theme`).
-// En Fase 4 la pantalla de Apariencia expondrá el selector completo (claro / oscuro / sistema).
+// Validamos lo leído de `localStorage` con zod: si alguien edita o corrompe el storage, cae a `'system'`.
 export const useThemeStore = create<ThemeStoreState>()(
   persist(
     (set, get) => ({
@@ -54,6 +61,14 @@ export const useThemeStore = create<ThemeStoreState>()(
     }),
     {
       name: 'optinova.theme',
+      merge(persistedState, currentState) {
+        const parsed = persistedThemeSchema.safeParse(persistedState)
+        const mode: ThemeMode = parsed.success ? parsed.data.mode : 'system'
+        return {
+          ...currentState,
+          mode,
+        }
+      },
     },
   ),
 )

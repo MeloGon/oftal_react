@@ -70,7 +70,6 @@ export interface Database {
           sucursal_id: number | null
           organizacion_id: string | null
           rol: string | null
-          email: string | null
           puede_cambiar_fecha: boolean | null
         }
         Insert: {
@@ -80,7 +79,6 @@ export interface Database {
           sucursal_id?: number | null
           organizacion_id?: string | null
           rol?: string | null
-          email?: string | null
           puede_cambiar_fecha?: boolean | null
         }
         Update: {
@@ -90,7 +88,6 @@ export interface Database {
           sucursal_id?: number | null
           organizacion_id?: string | null
           rol?: string | null
-          email?: string | null
           puede_cambiar_fecha?: boolean | null
         }
         Relationships: []

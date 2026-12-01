@@ -16,6 +16,18 @@ function translateAuthMessage(message: string): string {
   if (normalized.includes('user not found')) {
     return 'No se encontró una cuenta con ese correo.'
   }
+  if (normalized.includes('user is banned') || normalized.includes('user banned')) {
+    return 'Tu cuenta está desactivada. Contacta al administrador.'
+  }
+  if (normalized.includes('invalid email') || normalized.includes('unable to validate email')) {
+    return 'El formato del correo electrónico no es válido.'
+  }
+  if (normalized.includes('failed to fetch') || normalized.includes('network')) {
+    return 'Sin conexión con el servidor de autenticación. Verifica tu internet e intenta de nuevo.'
+  }
+  if (normalized.includes('session') && normalized.includes('expired')) {
+    return 'Tu sesión ha expirado. Vuelve a iniciar sesión.'
+  }
   return message
 }
 

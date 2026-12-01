@@ -25,18 +25,31 @@ function mapSessionToDomain(session: Session | null): AuthSession | null {
   }
 }
 
-async function fetchProfile(userId: string): Promise<UserProfile> {
+async function fetchProfile(userId: string, fallbackEmail?: string): Promise<UserProfile> {
   const client = getSupabaseClient()
-  const { data, error } = await client
-    .from('perfiles')
-    .select('id, nombre, sucursal, rol, email, puede_cambiar_fecha')
-    .eq('id', userId)
-    .single()
+  // Igual que `oftal_web` (`from('perfiles').select()`): usamos `*` para no acoplarnos a columnas
+  // opcionales que pueden variar entre entornos (p. ej. `puede_cambiar_fecha`); zod normaliza defaults.
+  // `perfiles.id` es UUID (texto), así que no hay problema de precisión `bigint`.
+  const { data, error } = await client.from('perfiles').select('*').eq('id', userId).single()
 
   if (error) {
+    if (error.code === 'PGRST116') {
+      throw new AppException({
+        kind: 'notFound',
+        message: 'Tu cuenta no tiene un perfil asignado en Optinova. Contacta al administrador.',
+        cause: error,
+      })
+    }
     throw mapSupabaseError(error, 'No se pudo cargar el perfil del usuario.')
   }
-  return mapProfileRowToDomain(data)
+
+  let email = fallbackEmail
+  if (email === undefined) {
+    const { data: sessionData } = await client.auth.getSession()
+    email = sessionData.session?.user.email ?? ''
+  }
+
+  return mapProfileRowToDomain(data, email)
 }
 
 /**
@@ -61,7 +74,7 @@ export const supabaseAuthRepository: AuthRepository = {
       })
     }
 
-    const profile = await fetchProfile(session.userId)
+    const profile = await fetchProfile(session.userId, session.email)
     return { session, profile }
   },
 

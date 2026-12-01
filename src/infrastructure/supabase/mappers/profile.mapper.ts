@@ -13,7 +13,7 @@ const profileRowSchema = z.object({
   puede_cambiar_fecha: z.boolean().nullable().optional(),
 })
 
-export function mapProfileRowToDomain(raw: unknown): UserProfile {
+export function mapProfileRowToDomain(raw: unknown, fallbackEmail = ''): UserProfile {
   const parsed = profileRowSchema.safeParse(raw)
   if (!parsed.success) {
     throw mapSupabaseError(parsed.error, 'El perfil de usuario recibido no es válido.')
@@ -25,7 +25,7 @@ export function mapProfileRowToDomain(raw: unknown): UserProfile {
     name: row.nombre ?? '',
     branchName: row.sucursal ?? '',
     role: row.rol,
-    email: row.email ?? '',
+    email: row.email ?? fallbackEmail,
     canChangeDate: row.puede_cambiar_fecha ?? false,
   }
 }
