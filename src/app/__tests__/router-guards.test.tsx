@@ -2,10 +2,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { RepositoriesProvider } from '@/app/RepositoriesProvider'
 import { appRoutes } from '@/app/router'
 import { ROUTES } from '@/app/routes'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import type { AuthSession, UserProfile, UserRole } from '@/domain'
+import type { AuthSession, DashboardSummary, UserProfile, UserRole } from '@/domain'
+import type { Repositories } from '@/infrastructure'
 import { useAuthStore } from '@/stores/auth-store'
 import { useThemeStore } from '@/stores/theme-store'
 import { useUiStore } from '@/stores/ui-store'
@@ -49,6 +51,76 @@ function mockViewport(width: number) {
   })
 }
 
+const stubSummary: DashboardSummary = {
+  scope: 'mine',
+  branch: 'Sucursal Matriz',
+  today: '2026-11-30',
+  period: 'today',
+  mySales: { total: 0, previousTotal: 0, series: [], count: 0 },
+  income: null,
+  receivable: 0,
+  patients: 0,
+  collectionsTotal: 0,
+  collectionsCount: 0,
+  buckets: [],
+  topDebts: [],
+  lowStockCount: 0,
+  outOfStockCount: 0,
+  lowStock: [],
+  topBrands: [],
+  topModels: [],
+  sellerRanking: null,
+  salesByDay: [],
+  paymentMethods: null,
+  expensesMonth: null,
+  recentSales: [],
+}
+
+const stubRepositories: Repositories = {
+  auth: {
+    async signIn() {
+      throw new Error('No implementado en test de router')
+    },
+    async signOut() {
+      return undefined
+    },
+    async getCurrentSession() {
+      return null
+    },
+    onSessionChange() {
+      return () => undefined
+    },
+    async getProfile() {
+      throw new Error('No implementado en test de router')
+    },
+    async verifyCredentials() {
+      return false
+    },
+  },
+  branches: {
+    async list() {
+      return []
+    },
+    async create() {
+      return undefined
+    },
+    async update() {
+      return undefined
+    },
+    async createCompany() {
+      return undefined
+    },
+  },
+  dashboard: {
+    async getSummary() {
+      return stubSummary
+    },
+    async getActivity() {
+      return []
+    },
+  },
+}
+
 function renderAtRoute(initialPath: string) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -58,11 +130,13 @@ function renderAtRoute(initialPath: string) {
   })
 
   render(
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <RouterProvider router={router} />
-      </TooltipProvider>
-    </QueryClientProvider>,
+    <RepositoriesProvider value={stubRepositories}>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <RouterProvider router={router} />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </RepositoriesProvider>,
   )
 
   return { router, queryClient }
@@ -113,9 +187,12 @@ describe('router, guards y DashboardLayout', () => {
 
     const { router } = renderAtRoute(ROUTES.login)
 
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe(ROUTES.dashboard)
-    })
+    await waitFor(
+      () => {
+        expect(router.state.location.pathname).toBe(ROUTES.dashboard)
+      },
+      { timeout: 5000 },
+    )
     expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
   })
 

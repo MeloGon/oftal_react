@@ -516,6 +516,20 @@ export interface Database {
         }
         Returns: undefined
       }
+      dashboard_summary: {
+        Args: {
+          p_branch: string | null
+          p_tz: string
+          p_period: string
+        }
+        Returns: Json
+      }
+      dashboard_activity: {
+        Args: {
+          p_limit: number
+        }
+        Returns: Json
+      }
     }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>

@@ -1,10 +1,12 @@
-import type { AuthRepository, BranchesRepository } from '@/domain'
+import type { AuthRepository, BranchesRepository, DashboardRepository } from '@/domain'
 import { supabaseAuthRepository } from './supabase/auth.supabase'
 import { supabaseBranchesRepository } from './supabase/branches.supabase'
+import { supabaseDashboardRepository } from './supabase/dashboard.supabase'
 
 export interface Repositories {
   readonly auth: AuthRepository
   readonly branches: BranchesRepository
+  readonly dashboard: DashboardRepository
 }
 
 /**
@@ -15,4 +17,5 @@ export interface Repositories {
 export const repositories: Repositories = {
   auth: supabaseAuthRepository,
   branches: supabaseBranchesRepository,
+  dashboard: supabaseDashboardRepository,
 }

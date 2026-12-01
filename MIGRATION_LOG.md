@@ -11,10 +11,10 @@
 
 | Campo | Valor |
 |---|---|
-| Fase | **Fase 4 terminada y probada en vivo** (Login con `react-hook-form` + `zod` + errores traducidos, `stores/theme-store.ts` validado con zod + `persist`, pantalla Apariencia claro/oscuro/sistema, login real verificado contra `optinova-db` y 35 tests con Vitest). Lista para **Fase 5** |
+| Fase | **Fase 5 terminada** (Dashboard completo: `DashboardRepository`, RPCs `dashboard_summary` y `dashboard_activity` con mappers zod, hooks TanStack Query con `keepPreviousData`, KPIs con variación y sparklines, gráficas Recharts/shadcn, cobranza, ventas recientes, stock bajo, rankings, egresos, actividad reciente y 41 tests con Vitest). Esperando aprobación para la Fase 6 |
 | Última máquina | MacBook (2026-11-30) |
-| Git | Rama `main` sincronizada con `origin/main` (commits de Fase 1, 2, 3 y 4) |
-| Siguiente tarea | Fase 5: Dashboard (RPC `dashboard_summary` / `dashboard_activity`, KPIs con `Card`, `Skeleton`, `Chart` de shadcn y filtro de periodo) |
+| Git | Rama `main` con commits de Fase 1–4 sincronizados en `origin/main` (`c6da2bb`); cambios de Fase 5 listos en el árbol de trabajo |
+| Siguiente tarea | Fase 6: Pacientes (buscar paciente con debounce, `escape_like`, paginación, archivados, ficha `/:id` con revisiones/recetas, ventas, pagos, alta/edición y ciclo de vida `patients-lifecycle`) |
 
 ---
 
@@ -519,3 +519,36 @@ La carpeta aún no es repo git; el `git init` está en el paso 1.10.
 - Prueba manual en vivo contra **`optinova-db`** (`dqofpmpyxumkzlsqcjri`): inicio de sesión real y entrada al `DashboardLayout` verificados correctamente. (Recordatorio multi-máquina: `.env.local` no se sube a Git; en cada máquina debe apuntar a `dqofpmpyxumkzlsqcjri` igual que `oftal_web/env/dev.json`, nunca a `oftal-test-web`).
 
 **Siguiente paso exacto:** iniciar **Fase 5 — Dashboard** (RPC `dashboard_summary` y `dashboard_activity`, KPIs con `Card`, `Skeleton`, `Chart` de shadcn/Recharts y filtro de periodo).
+
+### 2026-11-30 — Fase 5: Dashboard (MacBook, Antigravity)
+
+**Dependencias y componentes shadcn añadidos**
+- Runtime: `date-fns 4.4.0`, `recharts` (instalado por shadcn `chart`).
+- shadcn/ui (`src/components/ui/`): `chart`, `tabs`, `select`.
+
+**Archivos creados / actualizados**
+- Dominio y utilidades:
+  - `src/domain/dashboard.ts`: `DashboardRepository`, `DashboardSummaryParams`, `DASHBOARD_PERIODS`, `getDashboardPeriodMeta`, `getKpiVariation`, `getDashboardScopeLabel`, `getLowStockItemName`.
+  - `src/domain/finance.ts`: `PAYMENT_METHODS`, `PAYMENT_METHOD_LABELS`, `getPaymentMethodLabel`.
+  - `src/lib/format.ts`: `formatCurrency` (`S/. 4,870.50`), `pluralizeSales`, `pluralizeUnits`, `formatShortDate`, `formatDateTime`, `formatMonthName`, `formatWeekdayDay` con `date-fns` (`es`).
+- Infraestructura Supabase:
+  - `src/infrastructure/supabase/database.types.ts`: firmas de las RPC `dashboard_summary` y `dashboard_activity`.
+  - `src/infrastructure/supabase/mappers/dashboard.mapper.ts`: mappers con `zod` (`mapDashboardSummaryToDomain`, `mapDashboardActivityToDomain`) con coerción segura de `numeric` y preservación de IDs `bigint` como `string`.
+  - `src/infrastructure/supabase/dashboard.supabase.ts` y `src/infrastructure/index.ts`: `supabaseDashboardRepository` (usando `p_tz: 'America/Lima'`) registrado en `repositories.dashboard`.
+- Feature `src/features/dashboard/`:
+  - `queries.ts`: `dashboardKeys`, `useDashboardSummaryQuery` (con `placeholderData: keepPreviousData` para atenuar el resumen anterior sin condiciones de carrera), `useDashboardActivityQuery` (`enabled: isAdmin`) y `useDashboardBranchesQuery` (`enabled: isAdmin`, usando `repositories.branches` sin importar de `features/branches`).
+  - `components/DashboardHeader.tsx`: saludo por hora de Lima, alcance, `Tabs` de periodo (`Hoy` / `7 días` / `Mes`) y `Select` de sucursal para `admin+`.
+  - `components/KpiCards.tsx`: tarjetas KPI con `Card` de shadcn, badge de variación porcentual y sparkline SVG ligero.
+  - `components/SalesByDayChart.tsx` y `components/DonutBreakdownCard.tsx`: gráficas de barras y donut con Recharts + `ChartContainer` / `ChartTooltip` de shadcn usando los tokens `--chart-1..5`.
+  - `components/CollectionsCard.tsx`, `RecentSalesCard.tsx`, `QuickActionsAndStock.tsx`, `RankingsSection.tsx`, `RecentActivityCard.tsx` y `DashboardSkeleton.tsx`.
+  - `routes/DashboardPage.tsx`: composición completa responsive con banner de error + reintentar y render condicional por rol (`income`, `paymentMethods`, `sellerRanking`, `expensesMonth`, `activity`).
+- Tests Vitest:
+  - `src/test/setup.ts`: polyfill de `ResizeObserver` para Recharts en jsdom.
+  - `src/infrastructure/supabase/mappers/__tests__/dashboard-mapper.test.ts` (3 tests).
+  - `src/features/dashboard/__tests__/dashboard-page.test.tsx` (3 tests: admin completo + cambio de periodo, restricciones de vendedor sin disparar `dashboard_activity`, y error + reintentar).
+  - Actualización de stubs de `Repositories` en `branches-preview.test.tsx` y `router-guards.test.tsx`.
+
+**Verificación**
+- `pnpm format:check`, `pnpm lint`, `pnpm test` (12 archivos, 41 tests) y `pnpm build` pasando con 0 errores y 0 advertencias.
+
+**Siguiente paso exacto:** con aprobación del dueño, iniciar **Fase 6 — Pacientes** (buscar paciente con debounce, `escape_like`, paginación, archivados, ficha `/:id`, diálogos de alta/edición de paciente y medida con zod, y ciclo de vida `patients-lifecycle`).

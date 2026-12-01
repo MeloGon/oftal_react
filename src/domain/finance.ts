@@ -2,6 +2,35 @@
 // `SellerModel`, `AuditLogModel` y `DashboardSummaryModel`.
 export type PaymentType = 'nueva_venta' | 'abono_saldo'
 
+export const PAYMENT_METHODS = [
+  'efectivo',
+  'tarjeta',
+  'transferencia',
+  'yape',
+  'nomina',
+  'otro',
+] as const
+
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
+
+export const PAYMENT_METHOD_LABELS: Readonly<Record<PaymentMethod, string>> = {
+  efectivo: 'Efectivo',
+  tarjeta: 'Tarjeta',
+  transferencia: 'Transferencia',
+  yape: 'Yape',
+  nomina: 'Nómina',
+  otro: 'Otro',
+}
+
+export function getPaymentMethodLabel(value: string | null | undefined): string {
+  if (!value) return PAYMENT_METHOD_LABELS.otro
+  const normalized = value.toLowerCase()
+  if (normalized in PAYMENT_METHOD_LABELS) {
+    return PAYMENT_METHOD_LABELS[normalized as PaymentMethod]
+  }
+  return PAYMENT_METHOD_LABELS.otro
+}
+
 export interface Payment {
   readonly id: number | null
   readonly saleId: string

@@ -8,6 +8,7 @@ import {
   type Branch,
   type BranchesRepository,
   type CreateBranchInput,
+  type DashboardRepository,
   type UpdateBranchInput,
 } from '@/domain'
 import type { Repositories } from '@/infrastructure'
@@ -74,11 +75,21 @@ const noopAuthRepository: AuthRepository = {
   },
 }
 
+const noopDashboardRepository: DashboardRepository = {
+  async getSummary() {
+    throw new Error('No implementado en este test')
+  },
+  async getActivity() {
+    return []
+  },
+}
+
 function renderWithFakeRepositories(branchesRepository: BranchesRepository) {
   const queryClient = createAppQueryClient({ notifyOnError: false })
   const fakeRepositories: Repositories = {
     auth: noopAuthRepository,
     branches: branchesRepository,
+    dashboard: noopDashboardRepository,
   }
 
   return render(
