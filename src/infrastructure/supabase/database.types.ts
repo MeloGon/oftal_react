@@ -271,7 +271,7 @@ export interface Database {
           folio_venta: string | null
           fecha_ventas_actualizada: string | null
           paciente_nombre: string | null
-          id_oftalmico: number | null
+          id_oftalmico: string | number | null
           descripcion: string | null
           diseno: string | null
           linea: string | null
@@ -335,7 +335,7 @@ export interface Database {
       }
       resinas: {
         Row: {
-          id_oftalmico: number
+          id_oftalmico: string | number
           descripcion: string | null
           diseno: string | null
           linea: string | null
@@ -571,6 +571,18 @@ export interface Database {
           p_notes: string | null
         }
         Returns: undefined
+      }
+      remove_mount: {
+        Args: {
+          p_id: string
+        }
+        Returns: string
+      }
+      remove_resin: {
+        Args: {
+          p_id: string
+        }
+        Returns: string
       }
     }
     Enums: Record<string, never>

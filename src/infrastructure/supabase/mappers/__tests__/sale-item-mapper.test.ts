@@ -41,7 +41,7 @@ describe('sale-item.mapper & sale helpers', () => {
     const item = mapSaleItemRowToDomain({
       id: 43,
       venta_id: 'sale-1',
-      id_oftalmico: 7,
+      id_oftalmico: '90071992547409977',
       descripcion: 'Monofocal AR',
       diseno: 'Esférico',
       linea: 'Premium',
@@ -51,6 +51,8 @@ describe('sale-item.mapper & sale helpers', () => {
       precio: 280,
       id_montura: null,
     })
+
+    expect(item.resinId).toBe('90071992547409977')
 
     expect(getSaleItemDisplay(item)).toEqual({
       label: 'Monofocal AR',

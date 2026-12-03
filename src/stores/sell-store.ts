@@ -38,7 +38,7 @@ export function getMountCountInCart(cart: readonly CartLine[], mountId: string):
   return cart.filter((c) => c.line.kind === 'mount' && c.line.mountId === mountId).length
 }
 
-export function getResinCountInCart(cart: readonly CartLine[], resinId: number): number {
+export function getResinCountInCart(cart: readonly CartLine[], resinId: string): number {
   return cart.filter((c) => c.line.kind === 'resin' && c.line.resinId === resinId).length
 }
 
@@ -66,7 +66,7 @@ export interface SellStoreState {
   addMount: (mount: Mount) => void
   decrementMount: (mountId: string) => void
   addResin: (resin: Resin) => void
-  decrementResin: (resinId: number) => void
+  decrementResin: (resinId: string) => void
   removeLine: (localId: number) => void
   updateLinePrice: (localId: number, price: number) => void
   setSeller: (seller: Seller | null) => void

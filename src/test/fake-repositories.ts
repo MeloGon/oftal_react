@@ -1,5 +1,6 @@
 import type {
   AppConfigRepository,
+  AuditLogsRepository,
   AuthRepository,
   BranchesRepository,
   DashboardRepository,
@@ -153,6 +154,12 @@ const defaultReviewsRepo: ReviewsRepository = {
   },
 }
 
+const defaultAuditLogsRepo: AuditLogsRepository = {
+  async log() {
+    return undefined
+  },
+}
+
 const defaultAppConfigRepo: AppConfigRepository = {
   async getAll() {
     return {}
@@ -205,11 +212,41 @@ const defaultMountsRepo: MountsRepository = {
   async searchForSale() {
     return { items: [], total: 0 }
   },
+  async listInventory() {
+    return { items: [], total: 0 }
+  },
+  async countByStock() {
+    return { all: 0, low: 0, out: 0 }
+  },
+  async create(input) {
+    return { id: 'mount-new', ...input }
+  },
+  async update() {
+    return undefined
+  },
+  async remove() {
+    return 'deleted'
+  },
 }
 
 const defaultResinsRepo: ResinsRepository = {
   async searchForSale() {
     return { items: [], total: 0 }
+  },
+  async listInventory() {
+    return { items: [], total: 0 }
+  },
+  async countByStock() {
+    return { all: 0, low: 0, out: 0 }
+  },
+  async create(input) {
+    return { id: 'resin-new', ...input }
+  },
+  async update() {
+    return undefined
+  },
+  async remove() {
+    return 'deleted'
   },
 }
 
@@ -217,6 +254,7 @@ const defaultResinsRepo: ResinsRepository = {
 export function createFakeRepositories(overrides: Partial<Repositories> = {}): Repositories {
   return {
     appConfig: overrides.appConfig ?? defaultAppConfigRepo,
+    auditLogs: overrides.auditLogs ?? defaultAuditLogsRepo,
     auth: overrides.auth ?? defaultAuthRepo,
     branches: overrides.branches ?? defaultBranchesRepo,
     dashboard: overrides.dashboard ?? defaultDashboardRepo,

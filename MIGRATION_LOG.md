@@ -11,10 +11,10 @@
 
 | Campo | Valor |
 |---|---|
-| Fase | **Fase 9 terminada** (Egresos: `ExpensesRepository` + mapper `zod` para `egresos`/`categorias_egresos`, KPIs resumen, filtros por descripción/comprobante y sucursal, tabla paginada, alta/edición con `ExpenseFormDialog`, eliminación con confirmación, gestión de categorías con selector de color `CategoriesDialog` y 60 tests con Vitest). Esperando aprobación para la Fase 10 |
+| Fase | **Fase 10 terminada** (Inventario: Armazones y Resinas con `listInventory`/`countByStock`, filtros por búsqueda, sucursal y stock `all`/`low`/`out`, KPIs, alta/edición con `zod`, bajas vía RPC `remove_mount`/`remove_resin` distinguiendo eliminado vs archivado, registro en `audit_logs` y 62 tests con Vitest). Esperando aprobación para la Fase 11 |
 | Última máquina | MacBook (2026-12-03) |
-| Git | Rama `main` con commits de Fase 1–8 (`d7e84a2`, sincronizado con `origin/main`); cambios de Fase 9 listos en el árbol de trabajo |
-| Siguiente tarea | Fase 10: Inventario (resinas y armazones: tabla, alta/edición, `remove_mount` / `remove_resin`) |
+| Git | Rama `main` con commits de Fase 1–9 (`c82dd8e`, sincronizado con `origin/main`); cambios de Fase 10 listos en el árbol de trabajo |
+| Siguiente tarea | Fase 11: Reportes (Ingresos y egresos `payments_report`, Ventas por vendedor `sales_by_seller_summary` / `sales_by_seller_detail` + detalle `/:name`) |
 
 ---
 
@@ -661,3 +661,28 @@ La carpeta aún no es repo git; el `git init` está en el paso 1.10.
 - `pnpm format:check`, `pnpm lint`, `pnpm test` (21 archivos, 60 tests) y `pnpm build` pasando con 0 errores y 0 advertencias (`ExpensesPage` en chunk lazy de 23.51 kB / 5.91 kB gzip).
 
 **Siguiente paso exacto:** con aprobación del dueño, iniciar **Fase 10 — Inventario** (resinas y armazones: tabla, alta/edición y bajas con `remove_mount` / `remove_resin`).
+
+### 2026-12-03 — Fase 10: Inventario (Armazones y Resinas) (MacBook, Antigravity)
+
+**Archivos creados / actualizados**
+- Dominio (`src/domain/`):
+  - `src/domain/inventory.ts`: `StockFilter`, `InventoryRemoveOutcome` (`'deleted' | 'archived'`), `StockCounts`, filtros de inventario y extensión de `MountsRepository` y `ResinsRepository` (`listInventory`, `countByStock`, `create`, `update`, `remove`).
+  - `src/domain/finance.ts`: contrato `AuditLogsRepository` (`log`) para registrar eventos de inventario (base para Fase 12).
+- Infraestructura Supabase (`src/infrastructure/`):
+  - `database.types.ts` y `mappers/inventory.mapper.ts` / `mappers/sale-item.mapper.ts`: firmas de las RPC `remove_mount` y `remove_resin`; `resinas.id_oftalmico` y `venta_items.id_oftalmico` pedidos como `id_oftalmico:id_oftalmico::text` y tipados como `string` (`Resin.id`, `SaleItem.resinId`, `CreateSaleLineInput.resinId`) para preservar IDs `bigint` legados > `MAX_SAFE_INTEGER`.
+  - `inventory.supabase.ts`: `listInventory` (ordenado por menor stock primero), `countByStock` (3 consultas `head: true` en paralelo para todos / 1–2 / 0), `create`, `update` (detectando 0 filas por RLS) y `remove` (`remove_mount` / `remove_resin`).
+  - `audit-log.supabase.ts` e `infrastructure/index.ts`: `supabaseAuditLogsRepository` registrado en `repositories.auditLogs`.
+- Feature `src/features/inventory/`:
+  - `schemas.ts`: esquemas `zod` para armazones (`mountFormSchema`) y resinas (`resinFormSchema`).
+  - `queries.ts`: hooks de TanStack Query con `keepPreviousData` y mutaciones que registran en `audit_logs` (best-effort) e invalidan `inventory`, `sell` y `dashboard`.
+  - `components/InventoryShell.tsx`: piezas compartidas dentro de la feature (`InventoryKpiGrid`, `InventoryFiltersBar` con slot `extra` para el filtro de sucursal, `StockValue` y `InventoryPaginator`).
+  - `components/MountFormDialog.tsx` y `components/ResinFormDialog.tsx` (concatenando el campo `texto` buscable de resinas igual que Flutter).
+  - `routes/MountsPage.tsx` y `routes/ResinsPage.tsx`: pantallas completas con KPIs, tabs de stock, tabla, alta/edición y confirmación de baja con toast diferenciado si el ítem se eliminó o se archivó por tener ventas.
+- Tests Vitest:
+  - `src/test/fake-repositories.ts` (`auditLogs` + CRUD en `mounts`/`resins`) y spread en `src/features/sell/__tests__/sell-flow.test.tsx`.
+  - `src/features/inventory/__tests__/inventory-flow.test.tsx` (2 tests: flujos completos de `MountsPage` y `ResinsPage`, incluyendo filtro por stock, validación `zod`, concatenación de `texto`, resultado `archived`/`deleted` y registro en auditoría).
+
+**Verificación**
+- `pnpm format:check`, `pnpm lint`, `pnpm test` (22 archivos, 62 tests) y `pnpm build` pasando con 0 errores y 0 advertencias.
+
+**Siguiente paso exacto:** con aprobación del dueño, iniciar **Fase 11 — Reportes** (Ingresos y egresos con `payments_report` y Ventas por vendedor + detalle `/:name`).

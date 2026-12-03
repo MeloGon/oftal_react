@@ -174,6 +174,19 @@ export interface AuditLog {
   readonly createdAt: Date
 }
 
+export interface CreateAuditLogInput {
+  readonly action: string
+  readonly entity: string
+  readonly entityId: string
+  readonly userEmail: string
+  readonly detail: Record<string, unknown>
+}
+
+/** Contrato de auditoría (≈ `AuditLogRepository` en Flutter; se ampliará con consultas en Fase 12). */
+export interface AuditLogsRepository {
+  log(input: CreateAuditLogInput): Promise<void>
+}
+
 export interface RegisterPaymentInput {
   readonly saleId: string
   readonly amount: number

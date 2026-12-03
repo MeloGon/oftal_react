@@ -91,6 +91,7 @@ describe('SellPage — wizard de 3 pasos con autorización de descuento', () => 
         },
       },
       mounts: {
+        ...createFakeRepositories().mounts,
         async searchForSale() {
           return { items: [sampleMount], total: 1 }
         },

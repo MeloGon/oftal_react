@@ -26,7 +26,7 @@ export interface SaleItem {
   readonly dateLabel: string | null
   readonly updatedDate: string | null
   readonly patientName: string | null
-  readonly resinId: number | null
+  readonly resinId: string | null
   readonly description: string | null
   readonly design: string | null
   readonly line: string | null
@@ -59,7 +59,7 @@ export type CreateSaleLineInput =
     }
   | {
       readonly kind: 'resin'
-      readonly resinId: number
+      readonly resinId: string
       readonly description: string | null
       readonly design: string | null
       readonly line: string | null

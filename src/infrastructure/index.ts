@@ -1,5 +1,6 @@
 import type {
   AppConfigRepository,
+  AuditLogsRepository,
   AuthRepository,
   BranchesRepository,
   DashboardRepository,
@@ -12,6 +13,7 @@ import type {
   SalesRepository,
 } from '@/domain'
 import { supabaseAppConfigRepository } from './supabase/app-config.supabase'
+import { supabaseAuditLogsRepository } from './supabase/audit-log.supabase'
 import { supabaseAuthRepository } from './supabase/auth.supabase'
 import { supabaseBranchesRepository } from './supabase/branches.supabase'
 import { supabaseDashboardRepository } from './supabase/dashboard.supabase'
@@ -24,6 +26,7 @@ import { supabaseSalesRepository } from './supabase/sales.supabase'
 
 export interface Repositories {
   readonly appConfig: AppConfigRepository
+  readonly auditLogs: AuditLogsRepository
   readonly auth: AuthRepository
   readonly branches: BranchesRepository
   readonly dashboard: DashboardRepository
@@ -43,6 +46,7 @@ export interface Repositories {
  */
 export const repositories: Repositories = {
   appConfig: supabaseAppConfigRepository,
+  auditLogs: supabaseAuditLogsRepository,
   auth: supabaseAuthRepository,
   branches: supabaseBranchesRepository,
   dashboard: supabaseDashboardRepository,

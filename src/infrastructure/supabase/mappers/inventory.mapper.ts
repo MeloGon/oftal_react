@@ -8,9 +8,11 @@ import { mapSupabaseError } from '../error-mapper'
 export const MOUNT_COLUMNS =
   'id:id::text, marca, modelo, color, descripcion, precio, sucursal, codigo_barras, existencias'
 
-/** Columnas de `resinas`. */
+/**
+ * Columnas de `resinas`. `id_oftalmico:id_oftalmico::text` preserva IDs `bigint` legados > `MAX_SAFE_INTEGER`.
+ */
 export const RESIN_COLUMNS =
-  'id_oftalmico, descripcion, diseno, linea, material, tecnologia, texto, cantidad, precio, precio_interno'
+  'id_oftalmico:id_oftalmico::text, descripcion, diseno, linea, material, tecnologia, texto, cantidad, precio, precio_interno'
 
 const numField = z
   .union([z.number(), z.string(), z.null()])
@@ -43,7 +45,7 @@ const mountRowSchema = z.object({
 })
 
 const resinRowSchema = z.object({
-  id_oftalmico: z.coerce.number().int(),
+  id_oftalmico: z.union([z.string().min(1), z.number()]).transform((v) => String(v)),
   descripcion: z.string().nullable().optional(),
   diseno: z.string().nullable().optional(),
   linea: z.string().nullable().optional(),

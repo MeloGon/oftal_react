@@ -21,7 +21,7 @@ const sampleMount: Mount = {
 }
 
 const sampleResin: Resin = {
-  id: 42,
+  id: '90071992547409942',
   description: 'Policarbonato AR',
   design: 'Monofocal',
   line: 'Premium',
