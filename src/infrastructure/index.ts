@@ -3,6 +3,7 @@ import type {
   AuthRepository,
   BranchesRepository,
   DashboardRepository,
+  ExpensesRepository,
   MountsRepository,
   PatientsRepository,
   PaymentsRepository,
@@ -14,6 +15,7 @@ import { supabaseAppConfigRepository } from './supabase/app-config.supabase'
 import { supabaseAuthRepository } from './supabase/auth.supabase'
 import { supabaseBranchesRepository } from './supabase/branches.supabase'
 import { supabaseDashboardRepository } from './supabase/dashboard.supabase'
+import { supabaseExpensesRepository } from './supabase/expenses.supabase'
 import { supabaseMountsRepository, supabaseResinsRepository } from './supabase/inventory.supabase'
 import { supabasePatientsRepository } from './supabase/patients.supabase'
 import { supabasePaymentsRepository } from './supabase/payments.supabase'
@@ -25,6 +27,7 @@ export interface Repositories {
   readonly auth: AuthRepository
   readonly branches: BranchesRepository
   readonly dashboard: DashboardRepository
+  readonly expenses: ExpensesRepository
   readonly patients: PatientsRepository
   readonly payments: PaymentsRepository
   readonly reviews: ReviewsRepository
@@ -43,6 +46,7 @@ export const repositories: Repositories = {
   auth: supabaseAuthRepository,
   branches: supabaseBranchesRepository,
   dashboard: supabaseDashboardRepository,
+  expenses: supabaseExpensesRepository,
   patients: supabasePatientsRepository,
   payments: supabasePaymentsRepository,
   reviews: supabaseReviewsRepository,

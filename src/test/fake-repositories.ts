@@ -4,6 +4,7 @@ import type {
   BranchesRepository,
   DashboardRepository,
   DashboardSummary,
+  ExpensesRepository,
   MountsRepository,
   PatientsRepository,
   PaymentsRepository,
@@ -70,6 +71,30 @@ const defaultBranchesRepo: BranchesRepository = {
     return undefined
   },
   async createCompany() {
+    return undefined
+  },
+}
+
+const defaultExpensesRepo: ExpensesRepository = {
+  async searchTable() {
+    return { items: [], total: 0 }
+  },
+  async create() {
+    return undefined
+  },
+  async update() {
+    return undefined
+  },
+  async delete() {
+    return undefined
+  },
+  async listCategories() {
+    return []
+  },
+  async createCategory() {
+    return undefined
+  },
+  async deleteCategory() {
     return undefined
   },
 }
@@ -195,6 +220,7 @@ export function createFakeRepositories(overrides: Partial<Repositories> = {}): R
     auth: overrides.auth ?? defaultAuthRepo,
     branches: overrides.branches ?? defaultBranchesRepo,
     dashboard: overrides.dashboard ?? defaultDashboardRepo,
+    expenses: overrides.expenses ?? defaultExpensesRepo,
     patients: overrides.patients ?? defaultPatientsRepo,
     payments: overrides.payments ?? defaultPaymentsRepo,
     reviews: overrides.reviews ?? defaultReviewsRepo,

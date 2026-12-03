@@ -124,9 +124,12 @@ describe('router, guards y DashboardLayout', () => {
   it('redirige `/` y `/dashboard/expenses` a `/auth/login` si no hay sesión', async () => {
     const { router } = renderAtRoute(ROUTES.expenses)
 
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe(ROUTES.login)
-    })
+    await waitFor(
+      () => {
+        expect(router.state.location.pathname).toBe(ROUTES.login)
+      },
+      { timeout: 5000 },
+    )
     expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
   })
 

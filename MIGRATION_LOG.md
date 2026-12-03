@@ -11,10 +11,10 @@
 
 | Campo | Valor |
 |---|---|
-| Fase | **Fase 8 terminada** (Historial de ventas: filtros con `sale_sellers`, tabs con contadores `countByStatus`, listado responsive con barra de avance y copia de folio, detalle de `venta_items` + `pagos`, registro de abono vía RPC `register_payment`, cambio de fecha por permiso `puede_cambiar_fecha` + `app_config`, eliminación con `delete-sale` directa o vía `SupervisorAuthDialog`, recibo PDF compartido en `src/lib/receipt-pdf.ts` y 56 tests con Vitest). Esperando aprobación para la Fase 9 |
+| Fase | **Fase 9 terminada** (Egresos: `ExpensesRepository` + mapper `zod` para `egresos`/`categorias_egresos`, KPIs resumen, filtros por descripción/comprobante y sucursal, tabla paginada, alta/edición con `ExpenseFormDialog`, eliminación con confirmación, gestión de categorías con selector de color `CategoriesDialog` y 60 tests con Vitest). Esperando aprobación para la Fase 10 |
 | Última máquina | MacBook (2026-12-03) |
-| Git | Rama `main` con commits de Fase 1–7 (`d6294b4`, sincronizado con `origin/main`); cambios de Fase 8 listos en el árbol de trabajo |
-| Siguiente tarea | Fase 9: Egresos (CRUD de egresos y categorías de egresos) |
+| Git | Rama `main` con commits de Fase 1–8 (`d7e84a2`, sincronizado con `origin/main`); cambios de Fase 9 listos en el árbol de trabajo |
+| Siguiente tarea | Fase 10: Inventario (resinas y armazones: tabla, alta/edición, `remove_mount` / `remove_resin`) |
 
 ---
 
@@ -637,3 +637,27 @@ La carpeta aún no es repo git; el `git init` está en el paso 1.10.
 - `pnpm format:check`, `pnpm lint`, `pnpm test` (19 archivos, 56 tests) y `pnpm build` pasando con 0 errores y 0 advertencias (`SalesHistoryPage` en chunk lazy de 32.59 kB / 8.41 kB gzip).
 
 **Siguiente paso exacto:** con aprobación del dueño, iniciar **Fase 9 — Egresos** (CRUD de egresos y categorías de egresos).
+
+### 2026-12-03 — Fase 9: Egresos (MacBook, Antigravity)
+
+**Archivos creados / actualizados**
+- Dominio (`src/domain/finance.ts`):
+  - Contratos `ExpenseTableFilters`, `ExpensePageResult`, `CreateExpenseInput`, `UpdateExpenseInput`, `CreateExpenseCategoryInput`, `ExpensesRepository`, más paleta de datos `EXPENSE_CATEGORY_PRESET_COLORS` y helper `normalizeHexColor`.
+- Infraestructura Supabase (`src/infrastructure/`):
+  - `database.types.ts`: añadidas columnas opcionales `sucursal` y `registrado_por` en `egresos.Update`.
+  - `mappers/expense.mapper.ts`: validación `zod` (`mapExpenseRowToDomain`, `mapExpenseCategoryRowToDomain`) manejando el join `categorias_egresos(nombre, color)` como objeto o arreglo y coerción segura de `monto`.
+  - `expenses.supabase.ts` e `infrastructure/index.ts`: `supabaseExpensesRepository` (`searchTable` con `escapeLikeInOr` + `count: 'exact'`, `create`, `update` detectando 0 filas por RLS y limpiando explícitamente opcionales con `null`, `delete`, `listCategories`, `createCategory`, `deleteCategory`).
+- Feature `src/features/expenses/`:
+  - `schemas.ts`: validación `zod` para formulario de egreso (`expenseFormSchema`) y categoría (`expenseCategorySchema`).
+  - `queries.ts`: hooks TanStack Query (`useExpensesTableQuery` con `keepPreviousData`, `useExpenseCategoriesQuery`, `useExpensesBranchesQuery`) y mutaciones de egresos/categorías invalidando `expensesKeys.all` y `['dashboard']`.
+  - `components/ExpenseFormDialog.tsx`: alta/edición con `react-hook-form` + `Controller` sobre `Select` de shadcn (categoría con indicador de color, método de pago y sucursal abierta o Global).
+  - `components/CategoriesDialog.tsx`: listado, creación inline con `radiogroup` de colores y eliminación con `AlertDialog`; limpieza de estado en `onOpenChange` en vez de `useEffect` (regla `react-hooks/set-state-in-effect`).
+  - `routes/ExpensesPage.tsx`: 3 KPIs (`Total de la página`, `Registros`, `Categorías`), filtros por descripción/comprobante y sucursal, tabla shadcn con paginación y confirmación de borrado.
+- Tests Vitest:
+  - `src/test/fake-repositories.ts` (`defaultExpensesRepo`), ajuste de timeout de carga lazy en `src/app/__tests__/router-guards.test.tsx`.
+  - `src/infrastructure/supabase/mappers/__tests__/expense-mapper.test.ts` (2 tests) y `src/features/expenses/__tests__/expenses-flow.test.tsx` (2 tests: CRUD completo de egresos con validación `zod` + CRUD de categorías).
+
+**Verificación**
+- `pnpm format:check`, `pnpm lint`, `pnpm test` (21 archivos, 60 tests) y `pnpm build` pasando con 0 errores y 0 advertencias (`ExpensesPage` en chunk lazy de 23.51 kB / 5.91 kB gzip).
+
+**Siguiente paso exacto:** con aprobación del dueño, iniciar **Fase 10 — Inventario** (resinas y armazones: tabla, alta/edición y bajas con `remove_mount` / `remove_resin`).

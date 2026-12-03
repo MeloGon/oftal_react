@@ -60,6 +60,29 @@ export interface DailyPayment {
   readonly balanceDue: number | null
 }
 
+export const EXPENSE_CATEGORY_PRESET_COLORS = [
+  '#6366F1',
+  '#EF4444',
+  '#F59E0B',
+  '#10B981',
+  '#0EA5E9',
+  '#8B5CF6',
+  '#EC4899',
+  '#14B8A6',
+  '#F97316',
+  '#D97706',
+] as const
+
+export const DEFAULT_EXPENSE_CATEGORY_COLOR = EXPENSE_CATEGORY_PRESET_COLORS[0]
+
+const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/
+
+/** Garantiza un color hex válido de 6 dígitos para datos de categorías guardados en BD. */
+export function normalizeHexColor(value: string | null | undefined): string {
+  const trimmed = value?.trim() ?? ''
+  return HEX_COLOR_REGEX.test(trimmed) ? trimmed : DEFAULT_EXPENSE_CATEGORY_COLOR
+}
+
 export interface ExpenseCategory {
   readonly id: number
   readonly name: string
@@ -80,6 +103,60 @@ export interface Expense {
   readonly registeredBy: string | null
   readonly notes: string | null
   readonly createdAt: string | null
+}
+
+export interface ExpenseTableFilters {
+  readonly query?: string
+  readonly branch?: string | null
+  readonly page: number
+  readonly pageSize: number
+}
+
+export interface ExpensePageResult {
+  readonly items: Expense[]
+  readonly total: number
+}
+
+export interface CreateExpenseInput {
+  /** Fecha `yyyy-MM-dd`. */
+  readonly date: string
+  readonly categoryId: number | null
+  readonly description: string
+  readonly amount: number
+  readonly paymentMethod: PaymentMethod
+  readonly receipt: string | null
+  readonly branchName: string | null
+  readonly registeredBy: string | null
+  readonly notes: string | null
+}
+
+export interface UpdateExpenseInput {
+  readonly id: string
+  /** Fecha `yyyy-MM-dd`. */
+  readonly date: string
+  readonly categoryId: number | null
+  readonly description: string
+  readonly amount: number
+  readonly paymentMethod: PaymentMethod
+  readonly receipt: string | null
+  readonly branchName: string | null
+  readonly notes: string | null
+}
+
+export interface CreateExpenseCategoryInput {
+  readonly name: string
+  readonly color: string
+}
+
+/** Contrato de egresos y sus categorías (≈ `ExpenseRepository` en Flutter). */
+export interface ExpensesRepository {
+  searchTable(filters: ExpenseTableFilters): Promise<ExpensePageResult>
+  create(input: CreateExpenseInput): Promise<void>
+  update(input: UpdateExpenseInput): Promise<void>
+  delete(id: string): Promise<void>
+  listCategories(): Promise<ExpenseCategory[]>
+  createCategory(input: CreateExpenseCategoryInput): Promise<void>
+  deleteCategory(id: number): Promise<void>
 }
 
 export interface Seller {

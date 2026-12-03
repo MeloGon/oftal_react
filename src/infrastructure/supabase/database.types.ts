@@ -429,6 +429,8 @@ export interface Database {
           monto?: number
           metodo_pago?: string
           comprobante?: string | null
+          sucursal?: string | null
+          registrado_por?: string | null
           notas?: string | null
         }
         Relationships: []
