@@ -96,6 +96,7 @@ describe('SellPage — wizard de 3 pasos con autorización de descuento', () => 
         },
       },
       sales: {
+        ...createFakeRepositories().sales,
         async listSellers() {
           return [sampleSeller]
         },

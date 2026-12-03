@@ -1,10 +1,12 @@
 import type {
+  AppConfigRepository,
   AuthRepository,
   BranchesRepository,
   DashboardRepository,
   DashboardSummary,
   MountsRepository,
   PatientsRepository,
+  PaymentsRepository,
   ResinsRepository,
   ReviewsRepository,
   SalesRepository,
@@ -126,6 +128,21 @@ const defaultReviewsRepo: ReviewsRepository = {
   },
 }
 
+const defaultAppConfigRepo: AppConfigRepository = {
+  async getAll() {
+    return {}
+  },
+}
+
+const defaultPaymentsRepo: PaymentsRepository = {
+  async listBySale() {
+    return []
+  },
+  async registerPayment() {
+    return undefined
+  },
+}
+
 const defaultSalesRepo: SalesRepository = {
   async create() {
     throw new Error('No implementado en test')
@@ -137,6 +154,24 @@ const defaultSalesRepo: SalesRepository = {
     return []
   },
   async authorizeDiscount() {
+    return undefined
+  },
+  async searchTable() {
+    return { items: [], total: 0 }
+  },
+  async countByStatus() {
+    return { all: 0, balance: 0, paid: 0 }
+  },
+  async listSaleSellers() {
+    return []
+  },
+  async getDetails() {
+    return []
+  },
+  async updateDate() {
+    return undefined
+  },
+  async delete() {
     return undefined
   },
 }
@@ -156,10 +191,12 @@ const defaultResinsRepo: ResinsRepository = {
 /** Fábrica de repositorios falsos para tests: permite sobrescribir solo los relevantes al caso. */
 export function createFakeRepositories(overrides: Partial<Repositories> = {}): Repositories {
   return {
+    appConfig: overrides.appConfig ?? defaultAppConfigRepo,
     auth: overrides.auth ?? defaultAuthRepo,
     branches: overrides.branches ?? defaultBranchesRepo,
     dashboard: overrides.dashboard ?? defaultDashboardRepo,
     patients: overrides.patients ?? defaultPatientsRepo,
+    payments: overrides.payments ?? defaultPaymentsRepo,
     reviews: overrides.reviews ?? defaultReviewsRepo,
     sales: overrides.sales ?? defaultSalesRepo,
     mounts: overrides.mounts ?? defaultMountsRepo,

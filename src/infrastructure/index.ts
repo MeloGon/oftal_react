@@ -1,26 +1,32 @@
 import type {
+  AppConfigRepository,
   AuthRepository,
   BranchesRepository,
   DashboardRepository,
   MountsRepository,
   PatientsRepository,
+  PaymentsRepository,
   ResinsRepository,
   ReviewsRepository,
   SalesRepository,
 } from '@/domain'
+import { supabaseAppConfigRepository } from './supabase/app-config.supabase'
 import { supabaseAuthRepository } from './supabase/auth.supabase'
 import { supabaseBranchesRepository } from './supabase/branches.supabase'
 import { supabaseDashboardRepository } from './supabase/dashboard.supabase'
 import { supabaseMountsRepository, supabaseResinsRepository } from './supabase/inventory.supabase'
 import { supabasePatientsRepository } from './supabase/patients.supabase'
+import { supabasePaymentsRepository } from './supabase/payments.supabase'
 import { supabaseReviewsRepository } from './supabase/reviews.supabase'
 import { supabaseSalesRepository } from './supabase/sales.supabase'
 
 export interface Repositories {
+  readonly appConfig: AppConfigRepository
   readonly auth: AuthRepository
   readonly branches: BranchesRepository
   readonly dashboard: DashboardRepository
   readonly patients: PatientsRepository
+  readonly payments: PaymentsRepository
   readonly reviews: ReviewsRepository
   readonly sales: SalesRepository
   readonly mounts: MountsRepository
@@ -33,10 +39,12 @@ export interface Repositories {
  * y ninguna feature, store ni componente necesita enterarse.
  */
 export const repositories: Repositories = {
+  appConfig: supabaseAppConfigRepository,
   auth: supabaseAuthRepository,
   branches: supabaseBranchesRepository,
   dashboard: supabaseDashboardRepository,
   patients: supabasePatientsRepository,
+  payments: supabasePaymentsRepository,
   reviews: supabaseReviewsRepository,
   sales: supabaseSalesRepository,
   mounts: supabaseMountsRepository,

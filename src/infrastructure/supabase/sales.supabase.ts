@@ -5,18 +5,32 @@ import {
   type AuthorizeDiscountInput,
   type CreateSaleInput,
   type CreateSaleLineInput,
+  type DeleteSaleInput,
   type Sale,
+  type SaleHistoryFilterBase,
+  type SaleHistoryFilters,
+  type SaleItem,
+  type SalePageResult,
+  type SaleSellerSummary,
   type SalesRepository,
+  type SaleStatusCounts,
   type Seller,
 } from '@/domain'
+import { escapeLike, escapeLikeInOr } from '@/lib/escape-like'
 import { getSupabaseClient } from './client'
 import type { Json } from './database.types'
 import { mapSupabaseError } from './error-mapper'
-import { mapSaleRowToDomain } from './mappers/sale.mapper'
+import { mapSaleItemRowToDomain, SALE_ITEM_COLUMNS } from './mappers/sale-item.mapper'
+import { mapSaleRowToDomain, SALE_COLUMNS } from './mappers/sale.mapper'
 
 const sellerRowSchema = z.object({
   id: z.coerce.number().int(),
   nombre: z.string(),
+})
+
+const saleSellerRowSchema = z.object({
+  name: z.string(),
+  sales_count: z.coerce.number().int().catch(0),
 })
 
 const branchConfigRowSchema = z.object({
@@ -70,6 +84,33 @@ async function extractFunctionErrorMessage(error: unknown, fallback: string): Pr
     }
   }
   return mapSupabaseError(error, fallback).message
+}
+
+function buildFilteredSalesSelect(
+  columns: string,
+  selectOptions: { count?: 'exact'; head?: boolean },
+  filters: SaleHistoryFilterBase,
+) {
+  const client = getSupabaseClient()
+  let q = client.from('ventas').select(columns, selectOptions)
+
+  const text = (filters.query ?? '').trim()
+  if (text.length > 0) {
+    const escaped = escapeLikeInOr(text)
+    q = q.or(`paciente_nombre.ilike.%${escaped}%,folio.ilike.%${escaped}%`)
+  }
+  if (filters.branch) {
+    q = q.eq('sucursal', filters.branch)
+  }
+  // `ilike` sin comodines = igualdad sin distinguir mayúsculas ("MITZI" = "Mitzi").
+  if (filters.seller) {
+    q = q.ilike('autor_nombre', escapeLike(filters.seller))
+  }
+  if (filters.date) {
+    q = q.eq('fecha_actualizada', filters.date)
+  }
+
+  return q
 }
 
 /**
@@ -164,6 +205,129 @@ export const supabaseSalesRepository: SalesRepository = {
     if (error) {
       const message = await extractFunctionErrorMessage(error, 'No se pudo autorizar el descuento.')
       throw new AppException({ kind: 'unauthorized', message, cause: error })
+    }
+  },
+
+  async searchTable(filters: SaleHistoryFilters): Promise<SalePageResult> {
+    let q = buildFilteredSalesSelect(SALE_COLUMNS, { count: 'exact' }, filters)
+    if (filters.status === 'balance') {
+      q = q.gt('resta', 0)
+    } else if (filters.status === 'paid') {
+      q = q.eq('resta', 0)
+    }
+
+    const from = Math.max(0, (filters.page - 1) * filters.pageSize)
+    const to = from + filters.pageSize - 1
+
+    const { data, count, error } = await q
+      .order('fecha_actualizada', { ascending: false })
+      // Desempate estable: sin él, dos ventas del mismo día saltan entre páginas.
+      .order('id', { ascending: false })
+      .range(from, to)
+
+    if (error) {
+      throw mapSupabaseError(error, 'No se pudo cargar el historial de ventas.')
+    }
+
+    return {
+      items: (data ?? []).map((row) => mapSaleRowToDomain(row)),
+      total: count ?? 0,
+    }
+  },
+
+  async countByStatus(filters: SaleHistoryFilterBase): Promise<SaleStatusCounts> {
+    // `head: true` devuelve solo el encabezado de conteo sin transferir filas.
+    const [allRes, balanceRes, paidRes] = await Promise.all([
+      buildFilteredSalesSelect('id', { count: 'exact', head: true }, filters),
+      buildFilteredSalesSelect('id', { count: 'exact', head: true }, filters).gt('resta', 0),
+      buildFilteredSalesSelect('id', { count: 'exact', head: true }, filters).eq('resta', 0),
+    ])
+
+    const firstError = allRes.error ?? balanceRes.error ?? paidRes.error
+    if (firstError) {
+      throw mapSupabaseError(firstError, 'No se pudieron contar las ventas por estado.')
+    }
+
+    return {
+      all: allRes.count ?? 0,
+      balance: balanceRes.count ?? 0,
+      paid: paidRes.count ?? 0,
+    }
+  },
+
+  async listSaleSellers(): Promise<SaleSellerSummary[]> {
+    const client = getSupabaseClient()
+    const { data, error } = await client.rpc('sale_sellers')
+
+    if (error) {
+      throw mapSupabaseError(error, 'No se pudieron cargar los vendedores del historial.')
+    }
+
+    const parsed = z.array(saleSellerRowSchema).safeParse(data ?? [])
+    if (!parsed.success) {
+      throw mapSupabaseError(
+        parsed.error,
+        'La lista de vendedores del historial no tiene el formato esperado.',
+      )
+    }
+
+    return parsed.data.map((row) => ({
+      name: row.name,
+      salesCount: row.sales_count,
+    }))
+  },
+
+  async getDetails(saleId: string): Promise<SaleItem[]> {
+    const client = getSupabaseClient()
+    // Por `venta_id`, no por folio: en datos legados el folio puede repetirse.
+    const { data, error } = await client
+      .from('venta_items')
+      .select(SALE_ITEM_COLUMNS)
+      .eq('venta_id', saleId)
+      .order('id', { ascending: true })
+
+    if (error) {
+      throw mapSupabaseError(error, 'No se pudieron cargar los productos de la venta.')
+    }
+
+    return (data ?? []).map((row) => mapSaleItemRowToDomain(row))
+  },
+
+  async updateDate(saleId: string, date: string): Promise<void> {
+    const client = getSupabaseClient()
+    // Solo `fecha_actualizada`: el trigger de auditoría registra el cambio y la RLS valida
+    // tanto el permiso individual (`puede_cambiar_fecha`) como `app_config.feature_change_date`.
+    const { data, error } = await client
+      .from('ventas')
+      .update({ fecha_actualizada: date })
+      .eq('id', saleId)
+      .select('id')
+
+    if (error) {
+      throw mapSupabaseError(error, 'No se pudo actualizar la fecha de la venta.')
+    }
+
+    if (!data || data.length === 0) {
+      throw new AppException({
+        kind: 'unauthorized',
+        message: 'La venta ya no existe o no tienes permiso para cambiarla.',
+      })
+    }
+  },
+
+  async delete({ saleId, supervisorEmail, supervisorPassword }: DeleteSaleInput): Promise<void> {
+    const client = getSupabaseClient()
+    // Edge Function `delete-sale`: supervisor+ borra directo; vendedor envía credenciales de supervisor.
+    // Devuelve stock de armazones y borra pagos, líneas y venta en una sola transacción.
+    const body: Record<string, string> = { saleId }
+    if (supervisorEmail) body.supervisorEmail = supervisorEmail
+    if (supervisorPassword) body.supervisorPassword = supervisorPassword
+
+    const { error } = await client.functions.invoke('delete-sale', { body })
+
+    if (error) {
+      const message = await extractFunctionErrorMessage(error, 'No se pudo eliminar la venta.')
+      throw new AppException({ kind: 'server', message, cause: error })
     }
   },
 }

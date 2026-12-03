@@ -266,7 +266,7 @@ export interface Database {
       }
       venta_items: {
         Row: {
-          id: number
+          id: string | number
           venta_id: string
           folio_venta: string | null
           fecha_ventas_actualizada: string | null
@@ -281,7 +281,7 @@ export interface Database {
           texto: string | null
           cantidad: string | null
           precio: number | null
-          id_montura: number | null
+          id_montura: string | number | null
           montura: string | null
           montura_marca: string | null
           montura_modelo: string | null
@@ -552,6 +552,23 @@ export interface Database {
           p_payment: Json | null
         }
         Returns: Json
+      }
+      sale_sellers: {
+        Args: Record<string, never>
+        Returns: {
+          name: string
+          sales_count: number
+        }[]
+      }
+      register_payment: {
+        Args: {
+          p_sale_id: string
+          p_amount: number
+          p_date: string
+          p_method: string
+          p_notes: string | null
+        }
+        Returns: undefined
       }
     }
     Enums: Record<string, never>

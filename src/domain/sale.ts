@@ -20,7 +20,7 @@ export interface Sale {
 }
 
 export interface SaleItem {
-  readonly id: number
+  readonly id: string
   readonly saleId: string
   readonly folioSale: string | null
   readonly dateLabel: string | null
@@ -90,10 +90,100 @@ export interface AuthorizeDiscountInput {
   readonly amount: number
 }
 
-/** Contrato de ventas y reglas de descuento (≈ `SaleRepository` + `DiscountRemoteDataSource`). */
+export type SaleStatusFilter = 'all' | 'balance' | 'paid'
+
+export interface SaleHistoryFilterBase {
+  readonly query?: string
+  readonly branch?: string | null
+  readonly seller?: string | null
+  /** Fecha `yyyy-MM-dd` sobre `fecha_actualizada`. */
+  readonly date?: string | null
+}
+
+export interface SaleHistoryFilters extends SaleHistoryFilterBase {
+  readonly status?: SaleStatusFilter
+  readonly page: number
+  readonly pageSize: number
+}
+
+export interface SalePageResult {
+  readonly items: Sale[]
+  readonly total: number
+}
+
+export interface SaleStatusCounts {
+  readonly all: number
+  readonly balance: number
+  readonly paid: number
+}
+
+export interface SaleSellerSummary {
+  readonly name: string
+  readonly salesCount: number
+}
+
+export interface DeleteSaleInput {
+  readonly saleId: string
+  readonly supervisorEmail?: string
+  readonly supervisorPassword?: string
+}
+
+export type SalePaymentStatus = 'paid' | 'pending' | 'balance'
+
+/** "paid" sin saldo, "pending" sin ningún abono, "balance" si ya se abonó algo (≈ `saleStatus` en Flutter). */
+export function getSalePaymentStatus(
+  sale: Pick<Sale, 'balanceDue' | 'paidAmount'>,
+): SalePaymentStatus {
+  if (sale.balanceDue <= 0) return 'paid'
+  if (sale.paidAmount <= 0) return 'pending'
+  return 'balance'
+}
+
+/** Extrae etiqueta, cantidad e importe de una línea persistida en `venta_items`. */
+export function getSaleItemDisplay(item: SaleItem): {
+  readonly label: string
+  readonly sublabel: string | null
+  readonly quantity: string
+  readonly price: number
+} {
+  const description = item.description?.trim()
+  const mount = item.mount?.trim()
+  const brandModel = [item.mountBrand, item.mountModel]
+    .filter((part): part is string => Boolean(part?.trim()))
+    .join(' ')
+    .trim()
+
+  const label =
+    description || mount || brandModel || item.text?.trim() || item.mountText?.trim() || 'Producto'
+
+  let sublabel: string | null = null
+  if (item.mountId || brandModel || mount) {
+    sublabel = item.mountColor?.trim() ? `Color: ${item.mountColor.trim()}` : null
+  } else {
+    const specs = [item.design, item.line, item.material, item.technology]
+      .filter((part): part is string => Boolean(part?.trim()))
+      .join(' / ')
+    if (specs && specs !== label) {
+      sublabel = specs
+    }
+  }
+
+  const quantity = item.quantity?.trim() || item.mountQuantity?.trim() || '1'
+  const price = (item.price ?? 0) > 0 ? (item.price ?? 0) : (item.mountPrice ?? 0)
+
+  return { label, sublabel, quantity, price }
+}
+
+/** Contrato de ventas, historial y reglas de descuento (≈ `SaleRepository` + `DiscountRemoteDataSource`). */
 export interface SalesRepository {
   create(input: CreateSaleInput): Promise<Sale>
   listSellers(): Promise<Seller[]>
   getBranchesRequiringDiscountAuth(): Promise<string[]>
   authorizeDiscount(input: AuthorizeDiscountInput): Promise<void>
+  searchTable(filters: SaleHistoryFilters): Promise<SalePageResult>
+  countByStatus(filters: SaleHistoryFilterBase): Promise<SaleStatusCounts>
+  listSaleSellers(): Promise<SaleSellerSummary[]>
+  getDetails(saleId: string): Promise<SaleItem[]>
+  updateDate(saleId: string, date: string): Promise<void>
+  delete(input: DeleteSaleInput): Promise<void>
 }

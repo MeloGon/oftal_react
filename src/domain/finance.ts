@@ -96,3 +96,18 @@ export interface AuditLog {
   readonly detail: Record<string, unknown>
   readonly createdAt: Date
 }
+
+export interface RegisterPaymentInput {
+  readonly saleId: string
+  readonly amount: number
+  /** Fecha `yyyy-MM-dd`. */
+  readonly date: string
+  readonly method: PaymentMethod
+  readonly notes?: string | null
+}
+
+/** Contrato de pagos/abonos (≈ `PaymentRepository` en Flutter). */
+export interface PaymentsRepository {
+  listBySale(saleId: string): Promise<Payment[]>
+  registerPayment(input: RegisterPaymentInput): Promise<void>
+}

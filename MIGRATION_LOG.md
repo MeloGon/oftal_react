@@ -11,10 +11,10 @@
 
 | Campo | Valor |
 |---|---|
-| Fase | **Fase 7 terminada** (Nueva venta: wizard de 3 pasos en Zustand `useSellStore`, repositorios `Sales`/`Mounts`/`Resins`, catálogo paginado de armazones/resinas con control de stock, autorización de descuento vía `authorize-discount` + `SupervisorAuthDialog` reutilizable, transacción RPC `create_sale`, recibo PDF térmico 80 mm con `jspdf` lazy y 51 tests con Vitest). Esperando aprobación para la Fase 8 |
-| Última máquina | MacBook (2026-11-30) |
-| Git | Rama `main` con commits de Fase 1–6 (`a40b271`); cambios de Fase 7 listos en el árbol de trabajo |
-| Siguiente tarea | Fase 8: Historial de ventas (lista + filtros incluyendo vendedor `sale_sellers`, detalle con `venta_items`, abono `register_payment`, cambio de fecha por permiso individual, eliminar con `delete-sale`) |
+| Fase | **Fase 8 terminada** (Historial de ventas: filtros con `sale_sellers`, tabs con contadores `countByStatus`, listado responsive con barra de avance y copia de folio, detalle de `venta_items` + `pagos`, registro de abono vía RPC `register_payment`, cambio de fecha por permiso `puede_cambiar_fecha` + `app_config`, eliminación con `delete-sale` directa o vía `SupervisorAuthDialog`, recibo PDF compartido en `src/lib/receipt-pdf.ts` y 56 tests con Vitest). Esperando aprobación para la Fase 9 |
+| Última máquina | MacBook (2026-12-03) |
+| Git | Rama `main` con commits de Fase 1–7 (`d6294b4`, sincronizado con `origin/main`); cambios de Fase 8 listos en el árbol de trabajo |
+| Siguiente tarea | Fase 9: Egresos (CRUD de egresos y categorías de egresos) |
 
 ---
 
@@ -609,3 +609,31 @@ La carpeta aún no es repo git; el `git init` está en el paso 1.10.
 - `pnpm format:check`, `pnpm lint`, `pnpm test` (17 archivos, 51 tests) y `pnpm build` pasando con 0 errores y 0 advertencias (`jspdf` en chunk lazy independiente).
 
 **Siguiente paso exacto:** con aprobación del dueño, iniciar **Fase 8 — Historial de ventas** (lista + filtros con `sale_sellers`, detalle de ítems, abono `register_payment`, cambio de fecha por permiso individual y eliminar con `delete-sale`).
+
+### 2026-12-03 — Fase 8: Historial de ventas (MacBook, Antigravity)
+
+**Archivos creados / actualizados**
+- Dominio (`src/domain/`):
+  - `src/domain/sale.ts`: contratos `SaleStatusFilter`, `SaleHistoryFilters`, `SaleStatusCounts`, `SaleSellerSummary`, `DeleteSaleInput`, helpers puros `getSalePaymentStatus` y `getSaleItemDisplay`, y extensión de `SalesRepository` (`searchTable`, `countByStatus`, `listSaleSellers`, `getDetails`, `updateDate`, `delete`).
+  - `src/domain/finance.ts`: `RegisterPaymentInput` y `PaymentsRepository` (`listBySale`, `registerPayment`).
+  - `src/domain/app-config.ts` e `index.ts`: `AppConfigRepository` (`getAll`) para leer `feature_change_date` (reutilizable en Fase 12).
+- Utilidad compartida:
+  - `src/lib/receipt-pdf.ts`: recibo PDF térmico de 80 mm promovido desde `features/sell` (evitando imports entre features) soportando tanto líneas de carrito (`downloadSaleReceiptPdf`) como ítems persistidos de `venta_items` (`downloadSaleDetailsReceiptPdf`). `src/features/sell/receipt-pdf.ts` re-exporta para mantener compatibilidad.
+- Infraestructura Supabase (`src/infrastructure/`):
+  - `database.types.ts`: `venta_items.id_montura` como `string | number | null` y firmas RPC de `sale_sellers` y `register_payment`.
+  - `mappers/sale-item.mapper.ts`: `SALE_ITEM_COLUMNS` con `id:id::text` e `id_montura:id_montura::text` (evita redondeo de IDs `bigint` legados > `MAX_SAFE_INTEGER`) y validación `zod` (`mapSaleItemRowToDomain`).
+  - `sales.supabase.ts`: implementación de `searchTable` (búsqueda con `escapeLikeInOr`, vendedor exacto insensible a mayúsculas con `escapeLike`, desempate por `id`), `countByStatus` (3 consultas `head: true` en paralelo), `listSaleSellers` (`rpc('sale_sellers')`), `getDetails` (`venta_items`), `updateDate` (detecta 0 filas por RLS) y `delete` (Edge Function `delete-sale` con extracción de `{ error }`).
+  - `payments.supabase.ts` (`listBySale` + `rpc('register_payment')`), `app-config.supabase.ts` (`app_config`) y registro en `src/infrastructure/index.ts`.
+- Feature `src/features/sales-history/`:
+  - `schemas.ts`: esquemas `zod` para abono (validando `0 < monto ≤ saldo`) y cambio de fecha.
+  - `queries.ts`: hooks TanStack Query (`useSalesHistoryTableQuery`, `useSalesHistoryCountsQuery` con `keepPreviousData`, `useSaleSellersQuery`, `useSalesHistoryBranchesQuery`, `useSalesHistoryAppConfigQuery`, `useSaleDetailsQuery`, `useSalePaymentsQuery`) y mutaciones (`useRegisterPaymentMutation`, `useUpdateSaleDateMutation`, `useDeleteSaleMutation`) con invalidación de historial, dashboard y pacientes.
+  - `components/SaleStatusBadge.tsx`, `SaleHistoryRow.tsx` (copia de folio al portapapeles con `Tooltip`, barra de avance de pago en escritorio, badges en móvil/tablet y menú contextual por rol/permiso), `SaleDetailsDialog.tsx` (`venta_items` + `pagos` + salto directo a abonar), `RegisterPaymentDialog.tsx` (`react-hook-form` + `useWatch` + 6 métodos de pago), `ChangeDateDialog.tsx`, `DeleteSaleDialogs.tsx` (`AlertDialog` para `supervisor+` y `SupervisorAuthDialog` para `vendedor`), y `routes/SalesHistoryPage.tsx`.
+- Tests Vitest:
+  - `src/test/fake-repositories.ts` (defaults de `payments`, `appConfig` y nuevos métodos de `sales`) y ajuste en `src/features/sell/__tests__/sell-flow.test.tsx`.
+  - `src/infrastructure/supabase/mappers/__tests__/sale-item-mapper.test.ts` (3 tests: preservación `bigint` 17 dígitos, resinas y estados de pago).
+  - `src/features/sales-history/__tests__/sales-history-flow.test.tsx` (2 tests: flujo completo de supervisor —filtros, detalle, abono, cambio de fecha y eliminación directa— y restricciones de vendedor —sin cambio de fecha + autorización de supervisor al eliminar—).
+
+**Verificación**
+- `pnpm format:check`, `pnpm lint`, `pnpm test` (19 archivos, 56 tests) y `pnpm build` pasando con 0 errores y 0 advertencias (`SalesHistoryPage` en chunk lazy de 32.59 kB / 8.41 kB gzip).
+
+**Siguiente paso exacto:** con aprobación del dueño, iniciar **Fase 9 — Egresos** (CRUD de egresos y categorías de egresos).
