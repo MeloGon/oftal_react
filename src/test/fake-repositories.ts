@@ -9,6 +9,7 @@ import type {
   MountsRepository,
   PatientsRepository,
   PaymentsRepository,
+  ReportsRepository,
   ResinsRepository,
   ReviewsRepository,
   SalesRepository,
@@ -166,6 +167,18 @@ const defaultAppConfigRepo: AppConfigRepository = {
   },
 }
 
+const defaultReportsRepo: ReportsRepository = {
+  async getPaymentsReport() {
+    return { payments: [], expenses: [] }
+  },
+  async getSalesBySellerSummary() {
+    return []
+  },
+  async getSalesBySellerDetail() {
+    return { sales: [], totalCount: 0, total: 0, paidAmount: 0, balanceDue: 0 }
+  },
+}
+
 const defaultPaymentsRepo: PaymentsRepository = {
   async listBySale() {
     return []
@@ -261,6 +274,7 @@ export function createFakeRepositories(overrides: Partial<Repositories> = {}): R
     expenses: overrides.expenses ?? defaultExpensesRepo,
     patients: overrides.patients ?? defaultPatientsRepo,
     payments: overrides.payments ?? defaultPaymentsRepo,
+    reports: overrides.reports ?? defaultReportsRepo,
     reviews: overrides.reviews ?? defaultReviewsRepo,
     sales: overrides.sales ?? defaultSalesRepo,
     mounts: overrides.mounts ?? defaultMountsRepo,

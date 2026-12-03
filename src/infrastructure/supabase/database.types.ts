@@ -584,6 +584,33 @@ export interface Database {
         }
         Returns: string
       }
+      payments_report: {
+        Args: {
+          p_from: string
+          p_to: string
+          p_branch: string | null
+        }
+        Returns: Json
+      }
+      sales_by_seller_summary: {
+        Args: {
+          p_from: string
+          p_to: string
+          p_branch: string | null
+        }
+        Returns: Json
+      }
+      sales_by_seller_detail: {
+        Args: {
+          p_from: string
+          p_to: string
+          p_seller_name: string
+          p_branch: string | null
+          p_page: number
+          p_page_size: number
+        }
+        Returns: Json
+      }
     }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>

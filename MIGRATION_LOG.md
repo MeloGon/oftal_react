@@ -11,10 +11,10 @@
 
 | Campo | Valor |
 |---|---|
-| Fase | **Fase 10 terminada** (Inventario: Armazones y Resinas con `listInventory`/`countByStock`, filtros por búsqueda, sucursal y stock `all`/`low`/`out`, KPIs, alta/edición con `zod`, bajas vía RPC `remove_mount`/`remove_resin` distinguiendo eliminado vs archivado, registro en `audit_logs` y 62 tests con Vitest). Esperando aprobación para la Fase 11 |
+| Fase | **Fase 11 terminada** (Reportes: `ReportsRepository` con RPCs `payments_report`, `sales_by_seller_summary` y `sales_by_seller_detail`, pantalla de Ingresos y egresos con períodos Día/Mes/Rango, KPIs y 3 tablas paginadas con chips agrupados, Ventas por vendedor con filtros en `useSearchParams` + simulador `CommissionsDialog`, detalle `/:name` con modal de venta `SellerSaleDetailDialog` y 66 tests con Vitest). Esperando aprobación para la Fase 12 |
 | Última máquina | MacBook (2026-12-03) |
-| Git | Rama `main` con commits de Fase 1–9 (`c82dd8e`, sincronizado con `origin/main`); cambios de Fase 10 listos en el árbol de trabajo |
-| Siguiente tarea | Fase 11: Reportes (Ingresos y egresos `payments_report`, Ventas por vendedor `sales_by_seller_summary` / `sales_by_seller_detail` + detalle `/:name`) |
+| Git | Rama `main` con commits de Fase 1–10 (`c88b3e0`, sincronizado con `origin/main`); cambios de Fase 11 listos en el árbol de trabajo |
+| Siguiente tarea | Fase 12: Administración (Funcionalidades `app_config` + permisos por vendedor, Sucursales completo, Auditoría `audit_logs_stats`, Usuarios Edge Function `megadmin-users`) |
 
 ---
 
@@ -686,3 +686,29 @@ La carpeta aún no es repo git; el `git init` está en el paso 1.10.
 - `pnpm format:check`, `pnpm lint`, `pnpm test` (22 archivos, 62 tests) y `pnpm build` pasando con 0 errores y 0 advertencias.
 
 **Siguiente paso exacto:** con aprobación del dueño, iniciar **Fase 11 — Reportes** (Ingresos y egresos con `payments_report` y Ventas por vendedor + detalle `/:name`).
+
+### 2026-12-03 — Fase 11: Reportes (MacBook, Antigravity)
+
+**Archivos creados / actualizados**
+- Dominio (`src/domain/`):
+  - `src/domain/reports.ts` e `index.ts`: `ReportPeriodFilter`, `PaymentsReportParams`, `PaymentsReportData`, `SellerAggregate`, `SalesBySellerSummaryParams`, `SalesBySellerDetailParams`, `SellerSalesDetail` y `ReportsRepository`.
+  - `src/domain/finance.ts`: `DailyPayment.id` tipado como `string | null` para prevenir pérdida de precisión `bigint`.
+- Infraestructura Supabase (`src/infrastructure/`):
+  - `database.types.ts`: firmas RPC de `payments_report`, `sales_by_seller_summary` y `sales_by_seller_detail`.
+  - `mappers/reports.mapper.ts`: mappers `zod` (`mapPaymentsReportToDomain`, `mapSalesBySellerSummaryToDomain`, `mapSalesBySellerDetailToDomain`) con coerción segura de montos e IDs `bigint` como texto.
+  - `reports.supabase.ts` e `infrastructure/index.ts`: `supabaseReportsRepository` registrado en `repositories.reports`.
+- Feature `src/features/reports/`:
+  - `date-helpers.ts`: utilidades de meses en español, rangos mensuales `yyyy-MM-dd` y parseo/serialización de filtros en `URLSearchParams`.
+  - `queries.ts`: hooks de TanStack Query con `keepPreviousData` para reporte de pagos, resumen por vendedor, detalle paginado por vendedor, sucursales y detalle de venta.
+  - `components/CommissionsDialog.tsx`: simulador interactivo de comisiones por porcentaje.
+  - `components/SellerSaleDetailDialog.tsx`: modal de solo lectura con productos y pagos al hacer clic en un folio desde `SellerSalesPage` (sin importar de `features/sales-history`).
+  - `routes/PaymentsReportPage.tsx`: filtros Día/Mes/Rango + sucursal (fija para `supervisor`, editable para `admin+`), KPIs (`Ingresos`, `Egresos`, `Neto`) y 3 secciones paginadas (nuevas ventas, saldos pagados, egresos) con chips agrupados por método/categoría.
+  - `routes/SalesBySellerPage.tsx` y `routes/SellerSalesPage.tsx`: filtros mes/año/sucursal en `useSearchParams` compartidos entre resumen y detalle `/:name`, KPIs, comisiones y tabla paginada por servidor.
+- Tests Vitest:
+  - `src/test/fake-repositories.ts` (`defaultReportsRepo`).
+  - `src/infrastructure/supabase/mappers/__tests__/reports-mapper.test.ts` (2 tests) y `src/features/reports/__tests__/reports-flow.test.tsx` (2 tests: `PaymentsReportPage` con restricciones de supervisor y flujo completo `SalesBySellerPage` → comisiones → `SellerSalesPage` → detalle de venta).
+
+**Verificación**
+- `pnpm format:check`, `pnpm lint`, `pnpm test` (24 archivos, 66 tests) y `pnpm build` pasando con 0 errores y 0 advertencias.
+
+**Siguiente paso exacto:** con aprobación del dueño, iniciar **Fase 12 — Administración** (Funcionalidades `app_config` + permisos por vendedor, Sucursales completo, Auditoría `audit_logs_stats`, Usuarios Edge Function `megadmin-users`).

@@ -45,7 +45,7 @@ export interface Payment {
 }
 
 export interface DailyPayment {
-  readonly id: number | null
+  readonly id: string | null
   readonly saleId: string
   readonly amount: number
   readonly paymentDate: string

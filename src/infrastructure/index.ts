@@ -8,6 +8,7 @@ import type {
   MountsRepository,
   PatientsRepository,
   PaymentsRepository,
+  ReportsRepository,
   ResinsRepository,
   ReviewsRepository,
   SalesRepository,
@@ -21,6 +22,7 @@ import { supabaseExpensesRepository } from './supabase/expenses.supabase'
 import { supabaseMountsRepository, supabaseResinsRepository } from './supabase/inventory.supabase'
 import { supabasePatientsRepository } from './supabase/patients.supabase'
 import { supabasePaymentsRepository } from './supabase/payments.supabase'
+import { supabaseReportsRepository } from './supabase/reports.supabase'
 import { supabaseReviewsRepository } from './supabase/reviews.supabase'
 import { supabaseSalesRepository } from './supabase/sales.supabase'
 
@@ -33,6 +35,7 @@ export interface Repositories {
   readonly expenses: ExpensesRepository
   readonly patients: PatientsRepository
   readonly payments: PaymentsRepository
+  readonly reports: ReportsRepository
   readonly reviews: ReviewsRepository
   readonly sales: SalesRepository
   readonly mounts: MountsRepository
@@ -53,6 +56,7 @@ export const repositories: Repositories = {
   expenses: supabaseExpensesRepository,
   patients: supabasePatientsRepository,
   payments: supabasePaymentsRepository,
+  reports: supabaseReportsRepository,
   reviews: supabaseReviewsRepository,
   sales: supabaseSalesRepository,
   mounts: supabaseMountsRepository,
