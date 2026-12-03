@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRepositories } from '@/app/repositories-context'
-import type { CreateBranchInput, UpdateBranchInput } from '@/domain'
+import type { CreateBranchInput, CreateCompanyInput, UpdateBranchInput } from '@/domain'
 
 /**
  * Claves de caché jerárquicas (query keys) para esta feature.
@@ -47,6 +47,18 @@ export function useUpdateBranchMutation() {
 
   return useMutation({
     mutationFn: (input: UpdateBranchInput) => branches.update(input),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: branchKeys.all })
+    },
+  })
+}
+
+export function useCreateCompanyMutation() {
+  const { branches } = useRepositories()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (input: CreateCompanyInput) => branches.createCompany(input),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: branchKeys.all })
     },

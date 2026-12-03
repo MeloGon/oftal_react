@@ -95,7 +95,7 @@ describe('Inventory pages (MountsPage & ResinsPage)', () => {
     const auditLog = vi.fn(async () => undefined)
 
     const repos = createFakeRepositories({
-      auditLogs: { log: auditLog },
+      auditLogs: { ...createFakeRepositories().auditLogs, log: auditLog },
       branches: {
         ...createFakeRepositories().branches,
         list: async () => [
@@ -191,7 +191,7 @@ describe('Inventory pages (MountsPage & ResinsPage)', () => {
     const auditLog = vi.fn(async () => undefined)
 
     const repos = createFakeRepositories({
-      auditLogs: { log: auditLog },
+      auditLogs: { ...createFakeRepositories().auditLogs, log: auditLog },
       resins: {
         ...createFakeRepositories().resins,
         listInventory: async () => ({ items: sampleResins, total: 1 }),

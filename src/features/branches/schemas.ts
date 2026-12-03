@@ -24,3 +24,30 @@ export const updateBranchSchema = z.object({
 })
 
 export type UpdateBranchFormValues = z.infer<typeof updateBranchSchema>
+
+export const branchNameFormSchema = z.object({
+  name: z.string().trim().min(1, 'Ingresa el nombre.').max(60, 'Máximo 60 caracteres.'),
+})
+
+export type BranchNameFormValues = z.infer<typeof branchNameFormSchema>
+
+export const createCompanySchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Ingresa el nombre de la empresa.')
+    .max(100, 'Máximo 100 caracteres.'),
+  branch: z
+    .string()
+    .trim()
+    .min(1, 'Ingresa el nombre de la sucursal.')
+    .max(60, 'Máximo 60 caracteres.'),
+  adminName: z.string().trim().min(1, 'Ingresa el nombre.'),
+  adminEmail: z.string().trim().min(1, 'Ingresa el correo.').email('Correo inválido.'),
+  adminPassword: z
+    .string()
+    .min(1, 'Ingresa una contraseña.')
+    .min(6, 'Debe tener al menos 6 caracteres.'),
+})
+
+export type CreateCompanyFormValues = z.infer<typeof createCompanySchema>

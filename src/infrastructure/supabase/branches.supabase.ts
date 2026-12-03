@@ -1,3 +1,4 @@
+import { FunctionsHttpError } from '@supabase/supabase-js'
 import {
   AppException,
   type Branch,
@@ -9,6 +10,28 @@ import {
 import { getSupabaseClient } from './client'
 import { mapSupabaseError } from './error-mapper'
 import { mapBranchRowToDomain } from './mappers/branch.mapper'
+
+async function extractFunctionError(error: unknown, fallback: string): Promise<string> {
+  if (error instanceof FunctionsHttpError) {
+    try {
+      const response = error.context as Response | undefined
+      if (response && typeof response.json === 'function') {
+        const body: unknown = await response.json()
+        if (
+          typeof body === 'object' &&
+          body !== null &&
+          'error' in body &&
+          typeof (body as { error: unknown }).error === 'string'
+        ) {
+          return (body as { error: string }).error
+        }
+      }
+    } catch {
+      // Fallback si el body no es JSON.
+    }
+  }
+  return mapSupabaseError(error, fallback).message
+}
 
 /**
  * Implementación Supabase de `BranchesRepository` (≈ `BranchesRemoteDataSource` en Flutter).
@@ -68,7 +91,8 @@ export const supabaseBranchesRepository: BranchesRepository = {
     })
 
     if (error) {
-      throw mapSupabaseError(error, 'No se pudo crear la empresa.')
+      const message = await extractFunctionError(error, 'No se pudo crear la empresa.')
+      throw new AppException({ kind: 'server', message, cause: error })
     }
 
     if (

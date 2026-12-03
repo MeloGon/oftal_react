@@ -11,10 +11,10 @@
 
 | Campo | Valor |
 |---|---|
-| Fase | **Fase 11 terminada** (Reportes: `ReportsRepository` con RPCs `payments_report`, `sales_by_seller_summary` y `sales_by_seller_detail`, pantalla de Ingresos y egresos con períodos Día/Mes/Rango, KPIs y 3 tablas paginadas con chips agrupados, Ventas por vendedor con filtros en `useSearchParams` + simulador `CommissionsDialog`, detalle `/:name` con modal de venta `SellerSaleDetailDialog` y 66 tests con Vitest). Esperando aprobación para la Fase 12 |
+| Fase | **Fase 12 terminada** (Administración: Funcionalidades `app_config` + `sucursal_config` + permisos por vendedor `list_team_vendors`, Sucursales completo con renombrar/cerrar y wizard 3 pasos de `Nueva empresa`, Auditoría con `audit_logs_stats` + filtro `?q=`, Usuarios vía Edge Function `megadmin-users` y 69 tests con Vitest). Esperando aprobación para la Fase 13 |
 | Última máquina | MacBook (2026-12-03) |
-| Git | Rama `main` con commits de Fase 1–10 (`c88b3e0`, sincronizado con `origin/main`); cambios de Fase 11 listos en el árbol de trabajo |
-| Siguiente tarea | Fase 12: Administración (Funcionalidades `app_config` + permisos por vendedor, Sucursales completo, Auditoría `audit_logs_stats`, Usuarios Edge Function `megadmin-users`) |
+| Git | Rama `main` con commits de Fase 1–11 (`f97dfb7`, sincronizado con `origin/main`); cambios de Fase 12 listos en el árbol de trabajo |
+| Siguiente tarea | Fase 13: Calidad y deploy (revisión de accesibilidad, bundle y errores; Playwright para flujos críticos; deploy en Cloudflare Pages o Vercel y registro de URLs en Supabase) |
 
 ---
 
@@ -712,3 +712,39 @@ La carpeta aún no es repo git; el `git init` está en el paso 1.10.
 - `pnpm format:check`, `pnpm lint`, `pnpm test` (24 archivos, 66 tests) y `pnpm build` pasando con 0 errores y 0 advertencias.
 
 **Siguiente paso exacto:** con aprobación del dueño, iniciar **Fase 12 — Administración** (Funcionalidades `app_config` + permisos por vendedor, Sucursales completo, Auditoría `audit_logs_stats`, Usuarios Edge Function `megadmin-users`).
+
+### 2026-12-03 — Fase 12: Administración (MacBook, Antigravity)
+
+**Componentes UI añadidos**
+- `src/components/ui/switch.tsx`: wrapper accesible sobre `Switch` de `radix-ui` usando únicamente tokens CSS del tema.
+
+**Archivos creados / actualizados**
+- Dominio (`src/domain/`):
+  - `src/domain/admin.ts` e `index.ts`: `AppFeature`, `TeamVendor`, `AuditLogStats`, `AuditLogSearchFilters`, `ManagedUser`, `CreateManagedUserInput`, `UpdateManagedUserInput`, `AdminSettingsRepository` y `UsersAdminRepository`.
+  - `src/domain/finance.ts`: extensión de `AuditLogsRepository` con `search(filters)` y `getStats()`.
+- Infraestructura Supabase (`src/infrastructure/`):
+  - `database.types.ts`: columna `app_config.Row.description` y firmas RPC `list_team_vendors`, `set_vendor_change_date_permission`, `set_branch_discount_auth` y `audit_logs_stats`.
+  - `admin-settings.supabase.ts`: `supabaseAdminSettingsRepository` (`listFeatures`, `setFeature`, `listTeamVendors`, `setVendorChangeDate`, `listBranchesRequiringDiscountAuth`, `setBranchDiscountAuth`).
+  - `audit-log.supabase.ts`: `search` (búsqueda multi-columna en `.or()` con `escapeLikeInOr` + `count: 'exact'`) y `getStats` (`rpc('audit_logs_stats')`) validados con `zod`.
+  - `users-admin.supabase.ts`: `supabaseUsersAdminRepository` sobre Edge Function `megadmin-users` (`list`, `create`, `update`, `set_active`, `reset_password`) con extracción de `{ error }` de `FunctionsHttpError` y validación `zod`.
+  - `branches.supabase.ts` e `infrastructure/index.ts`: extracción de `{ error }` en `createCompany` y registro de `adminSettings` y `usersAdmin` en `repositories`.
+- Feature `src/features/branches/` (Sucursales completo):
+  - `queries.ts` y `schemas.ts`: `useCreateCompanyMutation`, `branchNameFormSchema` y `createCompanySchema` (manteniendo `BranchesPreviewCard.tsx` y esquemas de Fase 2 intactos).
+  - `components/BranchFormDialog.tsx`: alta/renombrado de sucursal en mayúsculas.
+  - `components/CreateCompanyDialog.tsx`: wizard de 3 pasos (`La empresa` → `Su primera sucursal` → `Su administrador`) con validación por paso vía `trigger(stepFields)` de `react-hook-form`.
+  - `routes/BranchesPage.tsx`: gestión completa agrupada por empresa, botón `Nueva empresa` (`megadmin`), `Nueva sucursal` por empresa, renombrar y cerrar (`AlertDialog`) / reabrir.
+- Feature `src/features/admin/` (Funcionalidades, Auditoría y Usuarios):
+  - `schemas.ts`: `createUserSchema`, `editUserSchema` y `resetPasswordSchema` (con `.refine` de confirmación de contraseña).
+  - `queries.ts`: hooks de TanStack Query y mutaciones para features, descuentos por sucursal, permisos de vendedores, búsqueda/estadísticas de auditoría y usuarios administrados (invalidando también `['sales-history']` y `['sell']` al cambiar features o descuentos).
+  - `components/UserFormDialog.tsx` (subformularios separados `CreateUserForm` / `EditUserForm`; bloquea cambio de rol cuando `isSelf`) y `components/ResetPasswordDialog.tsx`.
+  - `routes/FeaturesPage.tsx`: 3 bloques (`Funciones generales` solo `admin+`, `Descuentos` por sucursal abierta o propia para `supervisor`, y `Permisos de vendedores` para `puede_cambiar_fecha`), deshabilitando solo el switch en guardado (`savingKey`).
+  - `routes/AuditLogsPage.tsx`: 3 KPIs (`Registros`, `Más antiguo`, `Por limpiar (> 3 meses)`), filtro sincronizado con `?q=` en URL y tabla paginada con etiquetas en español y `Tooltip` para detalles largos.
+  - `routes/UsersManagementPage.tsx`: tabla de usuarios con avatar, marca `(tú)`, rol, último acceso, estado y menú contextual (`Editar`, `Restablecer contraseña`, `Desactivar`/`Activar` oculto para uno mismo y `Ver auditoría` → `/dashboard/settings/audit-logs?q=<email>`).
+- Tests Vitest:
+  - `src/test/fake-repositories.ts` (`defaultAdminSettingsRepo`, `defaultUsersAdminRepo` y `search`/`getStats` en `defaultAuditLogsRepo`) y spread en `src/features/inventory/__tests__/inventory-flow.test.tsx`.
+  - `src/features/admin/__tests__/admin-pages.test.tsx` (3 tests: `FeaturesPage`, `BranchesPage` con renombrar/cerrar y wizard 3 pasos de `Nueva empresa`, `UsersManagementPage` con alta/reset/desactivar y navegación a `AuditLogsPage?q=`).
+
+**Verificación**
+- `pnpm format:check`, `pnpm lint`, `pnpm test` (25 archivos, 69 tests) y `pnpm build` pasando con 0 errores y 0 advertencias (`AuditLogsPage` 8.24 kB, `FeaturesPage` 9.34 kB, `BranchesPage` 13.60 kB, `UsersManagementPage` 15.76 kB en chunks lazy).
+
+**Siguiente paso exacto:** con aprobación del dueño (y elección de plataforma: Cloudflare Pages o Vercel), iniciar **Fase 13 — Calidad y deploy** (revisión de accesibilidad, bundle y errores, Playwright para flujos críticos, deploy SPA y registro de URLs en Supabase).

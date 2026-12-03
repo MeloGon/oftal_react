@@ -1,4 +1,5 @@
 import type {
+  AdminSettingsRepository,
   AppConfigRepository,
   AuditLogsRepository,
   AuthRepository,
@@ -13,6 +14,7 @@ import type {
   ResinsRepository,
   ReviewsRepository,
   SalesRepository,
+  UsersAdminRepository,
 } from '@/domain'
 import type { Repositories } from '@/infrastructure'
 
@@ -155,9 +157,54 @@ const defaultReviewsRepo: ReviewsRepository = {
   },
 }
 
+const defaultAdminSettingsRepo: AdminSettingsRepository = {
+  async listFeatures() {
+    return []
+  },
+  async setFeature() {
+    return undefined
+  },
+  async listTeamVendors() {
+    return []
+  },
+  async setVendorChangeDate() {
+    return undefined
+  },
+  async listBranchesRequiringDiscountAuth() {
+    return []
+  },
+  async setBranchDiscountAuth() {
+    return undefined
+  },
+}
+
+const defaultUsersAdminRepo: UsersAdminRepository = {
+  async list() {
+    return []
+  },
+  async create() {
+    return undefined
+  },
+  async update() {
+    return undefined
+  },
+  async setActive() {
+    return undefined
+  },
+  async resetPassword() {
+    return undefined
+  },
+}
+
 const defaultAuditLogsRepo: AuditLogsRepository = {
   async log() {
     return undefined
+  },
+  async search() {
+    return { items: [], total: 0 }
+  },
+  async getStats() {
+    return { total: 0, oldest: null, pendingCleanup: 0 }
   },
 }
 
@@ -266,6 +313,7 @@ const defaultResinsRepo: ResinsRepository = {
 /** Fábrica de repositorios falsos para tests: permite sobrescribir solo los relevantes al caso. */
 export function createFakeRepositories(overrides: Partial<Repositories> = {}): Repositories {
   return {
+    adminSettings: overrides.adminSettings ?? defaultAdminSettingsRepo,
     appConfig: overrides.appConfig ?? defaultAppConfigRepo,
     auditLogs: overrides.auditLogs ?? defaultAuditLogsRepo,
     auth: overrides.auth ?? defaultAuthRepo,
@@ -279,5 +327,6 @@ export function createFakeRepositories(overrides: Partial<Repositories> = {}): R
     sales: overrides.sales ?? defaultSalesRepo,
     mounts: overrides.mounts ?? defaultMountsRepo,
     resins: overrides.resins ?? defaultResinsRepo,
+    usersAdmin: overrides.usersAdmin ?? defaultUsersAdminRepo,
   }
 }

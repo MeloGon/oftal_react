@@ -1,4 +1,5 @@
 import type {
+  AdminSettingsRepository,
   AppConfigRepository,
   AuditLogsRepository,
   AuthRepository,
@@ -12,7 +13,9 @@ import type {
   ResinsRepository,
   ReviewsRepository,
   SalesRepository,
+  UsersAdminRepository,
 } from '@/domain'
+import { supabaseAdminSettingsRepository } from './supabase/admin-settings.supabase'
 import { supabaseAppConfigRepository } from './supabase/app-config.supabase'
 import { supabaseAuditLogsRepository } from './supabase/audit-log.supabase'
 import { supabaseAuthRepository } from './supabase/auth.supabase'
@@ -25,8 +28,10 @@ import { supabasePaymentsRepository } from './supabase/payments.supabase'
 import { supabaseReportsRepository } from './supabase/reports.supabase'
 import { supabaseReviewsRepository } from './supabase/reviews.supabase'
 import { supabaseSalesRepository } from './supabase/sales.supabase'
+import { supabaseUsersAdminRepository } from './supabase/users-admin.supabase'
 
 export interface Repositories {
+  readonly adminSettings: AdminSettingsRepository
   readonly appConfig: AppConfigRepository
   readonly auditLogs: AuditLogsRepository
   readonly auth: AuthRepository
@@ -40,6 +45,7 @@ export interface Repositories {
   readonly sales: SalesRepository
   readonly mounts: MountsRepository
   readonly resins: ResinsRepository
+  readonly usersAdmin: UsersAdminRepository
 }
 
 /**
@@ -48,6 +54,7 @@ export interface Repositories {
  * y ninguna feature, store ni componente necesita enterarse.
  */
 export const repositories: Repositories = {
+  adminSettings: supabaseAdminSettingsRepository,
   appConfig: supabaseAppConfigRepository,
   auditLogs: supabaseAuditLogsRepository,
   auth: supabaseAuthRepository,
@@ -61,4 +68,5 @@ export const repositories: Repositories = {
   sales: supabaseSalesRepository,
   mounts: supabaseMountsRepository,
   resins: supabaseResinsRepository,
+  usersAdmin: supabaseUsersAdminRepository,
 }

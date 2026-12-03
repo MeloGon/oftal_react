@@ -1,3 +1,6 @@
+import type { AuditLogSearchFilters, AuditLogStats } from './admin'
+import type { PaginatedResult } from './patient'
+
 // Traducción de `PaymentModel`, `DailyPaymentModel`, `ExpenseModel`, `ExpenseCategoryModel`,
 // `SellerModel`, `AuditLogModel` y `DashboardSummaryModel`.
 export type PaymentType = 'nueva_venta' | 'abono_saldo'
@@ -182,9 +185,11 @@ export interface CreateAuditLogInput {
   readonly detail: Record<string, unknown>
 }
 
-/** Contrato de auditoría (≈ `AuditLogRepository` en Flutter; se ampliará con consultas en Fase 12). */
+/** Contrato de auditoría (≈ `AuditLogRepository` + `SettingsRemoteDataSource.searchAudit/auditStats`). */
 export interface AuditLogsRepository {
   log(input: CreateAuditLogInput): Promise<void>
+  search(filters: AuditLogSearchFilters): Promise<PaginatedResult<AuditLog>>
+  getStats(): Promise<AuditLogStats>
 }
 
 export interface RegisterPaymentInput {

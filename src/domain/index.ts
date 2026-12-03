@@ -1,3 +1,4 @@
+export * from './admin'
 export * from './app-config'
 export * from './auth'
 export * from './branch'

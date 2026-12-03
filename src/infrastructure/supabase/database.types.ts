@@ -488,15 +488,18 @@ export interface Database {
         Row: {
           key: string
           value: Json
+          description: string | null
           organizacion_id: string
         }
         Insert: {
           key: string
           value: Json
+          description?: string | null
           organizacion_id?: string
         }
         Update: {
           value?: Json
+          description?: string | null
         }
         Relationships: []
       }
@@ -609,6 +612,28 @@ export interface Database {
           p_page: number
           p_page_size: number
         }
+        Returns: Json
+      }
+      list_team_vendors: {
+        Args: Record<string, never>
+        Returns: Json
+      }
+      set_vendor_change_date_permission: {
+        Args: {
+          p_vendor_id: string
+          p_value: boolean
+        }
+        Returns: undefined
+      }
+      set_branch_discount_auth: {
+        Args: {
+          p_sucursal: string
+          p_value: boolean
+        }
+        Returns: undefined
+      }
+      audit_logs_stats: {
+        Args: Record<string, never>
         Returns: Json
       }
     }
