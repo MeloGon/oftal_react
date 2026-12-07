@@ -1,8 +1,13 @@
 import { RouterProvider } from 'react-router'
 import { router } from '@/app/router'
+import { AppErrorBoundary } from '@/components/shared/ErrorBoundary'
 
-// Componente raíz: monta el árbol de rutas de React Router
-// (≈ `ShadApp.router(routerConfig: appRouter)` en `oftal_web/lib/main.dart`).
+// Componente raíz: monta el límite de error global y el árbol de rutas de React Router
+// (≈ `ErrorWidget.builder` + `ShadApp.router(routerConfig: appRouter)` en Flutter).
 export default function App() {
-  return <RouterProvider router={router} />
+  return (
+    <AppErrorBoundary>
+      <RouterProvider router={router} />
+    </AppErrorBoundary>
+  )
 }

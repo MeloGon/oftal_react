@@ -64,6 +64,25 @@ pnpm dev
 | `pnpm test:watch`   | Corre Vitest en modo interactivo                                                                             | —                                                   |
 | `pnpm db:types`     | Regenera `src/infrastructure/supabase/database.types.ts` desde dev (solo lectura; requiere `supabase login`) | —                                                   |
 
+## Despliegue en Cloudflare Pages
+
+La aplicación es una SPA estática lista para **Cloudflare Pages** con despliegues automáticos desde GitHub y previews por rama:
+
+1. En **Cloudflare Dashboard** → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**, selecciona el repositorio `MeloGon/oftal_react`.
+2. Configuración de build:
+   - **Production branch:** `main`
+   - **Framework preset:** `Vite` (o `None`)
+   - **Build command:** `pnpm build`
+   - **Build output directory:** `dist`
+3. **Variables de entorno** (_Production_ y _Preview_):
+   - `NODE_VERSION` = `24`
+   - `VITE_SUPABASE_URL` = URL de tu proyecto Supabase (`https://dqofpmpyxumkzlsqcjri.supabase.co`)
+   - `VITE_SUPABASE_PUBLISHABLE_KEY` = publishable/anon key (nunca `service_role`)
+4. **Routing SPA y headers:**
+   - Al no existir `404.html` en `dist/`, Cloudflare Pages activa automáticamente el modo **SPA** y responde `/index.html` con HTTP `200` en cualquier ruta cliente (sin necesidad de `_redirects`).
+   - [`public/_headers`](./public/_headers) aplica cabeceras de seguridad y caché inmutable de 1 año en `/assets/*`.
+5. **URLs en Supabase:** una vez publicada la app, ir a **Supabase Dashboard** → **Authentication → URL Configuration** y agregar la URL de Cloudflare Pages (por ejemplo `https://<tu-proyecto>.pages.dev/**`) en **Redirect URLs** sin eliminar las URLs de Flutter para que ambas apps convivan en paralelo.
+
 ## Documentación del proyecto
 
 - [`AGENTS.md`](./AGENTS.md): reglas de arquitectura, estilo y mentoría.

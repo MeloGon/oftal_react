@@ -11,10 +11,10 @@
 
 | Campo | Valor |
 |---|---|
-| Fase | **Fase 12 terminada** (Administración: Funcionalidades `app_config` + `sucursal_config` + permisos por vendedor `list_team_vendors`, Sucursales completo con renombrar/cerrar y wizard 3 pasos de `Nueva empresa`, Auditoría con `audit_logs_stats` + filtro `?q=`, Usuarios vía Edge Function `megadmin-users` y 69 tests con Vitest). Esperando aprobación para la Fase 13 |
-| Última máquina | MacBook (2026-12-03) |
-| Git | Rama `main` con commits de Fase 1–11 (`f97dfb7`, sincronizado con `origin/main`); cambios de Fase 12 listos en el árbol de trabajo |
-| Siguiente tarea | Fase 13: Calidad y deploy (revisión de accesibilidad, bundle y errores; Playwright para flujos críticos; deploy en Cloudflare Pages o Vercel y registro de URLs en Supabase) |
+| Fase | **Fase 13 (calidad + preparación Cloudflare Pages) lista** (`AppErrorBoundary` + `RouteErrorFallback`, code-splitting de vendors en Vite bajando el entry chunk de 921 kB a 88.9 kB sin advertencias, skip-link de accesibilidad + favicon Optinova, `public/_headers`, guía de despliegue en `README.md` y 71 tests con Vitest; DEV `optinova-db` sincronizada desde PROD el 2026-12-06). Pendiente: conectar repo en Cloudflare Pages, registrar Redirect URLs en Supabase y Playwright E2E opcional |
+| Última máquina | MacBook (2026-12-06) |
+| Git | Rama `main` sincronizada con `origin/main` (Fases 1–13) |
+| Siguiente tarea | Conectar `MeloGon/oftal_react` en Cloudflare Pages, registrar la URL `*.pages.dev` en Supabase Auth y probar en producción (+ Playwright E2E opcional) |
 
 ---
 
@@ -98,7 +98,7 @@ Se conservan las mismas URLs.
 | PDF de recibo | **`jspdf`** (importado de forma `lazy` al pulsar "Imprimir recibo") | `pdf` | Decidido (Fase 7) |
 | Tests | Vitest + Testing Library (+ Playwright más adelante si hace falta) | `flutter_test` | Decidido |
 | Lint/format | ESLint (typescript-eslint strict) + Prettier (+ plugin de orden de clases Tailwind) | `flutter_lints` + `riverpod_lint` | Decidido |
-| Deploy | Cloudflare Pages o Vercel, con rewrite SPA a `index.html` | Firebase Hosting | Pendiente de elegir (Fase final) |
+| Deploy | **Cloudflare Pages** (modo SPA nativo sin `404.html` + `public/_headers`) | Firebase Hosting | Decidido (Fase 13) |
 
 ### Enfoque de diseño (decisión del dueño)
 
@@ -332,7 +332,7 @@ Cada fase termina con: actualizar este log, resumen de archivos y conceptos, y *
 ## 5. Preguntas abiertas
 
 1. ~~**Router:** React Router v7 (default) o TanStack Router.~~ Decidido en Fase 3: **React Router** (`react-router 8.5.3`, misma API que v7, modo data con `createBrowserRouter` + `lazy`).
-2. **Deploy:** Cloudflare Pages o Vercel. Decidir en la Fase 13 (no afecta al código).
+2. ~~**Deploy:** Cloudflare Pages o Vercel. Decidir en la Fase 13 (no afecta al código).~~ Decidido en Fase 13: **Cloudflare Pages**.
 
 ## 6. Notas de seguridad
 
@@ -748,3 +748,30 @@ La carpeta aún no es repo git; el `git init` está en el paso 1.10.
 - `pnpm format:check`, `pnpm lint`, `pnpm test` (25 archivos, 69 tests) y `pnpm build` pasando con 0 errores y 0 advertencias (`AuditLogsPage` 8.24 kB, `FeaturesPage` 9.34 kB, `BranchesPage` 13.60 kB, `UsersManagementPage` 15.76 kB en chunks lazy).
 
 **Siguiente paso exacto:** con aprobación del dueño (y elección de plataforma: Cloudflare Pages o Vercel), iniciar **Fase 13 — Calidad y deploy** (revisión de accesibilidad, bundle y errores, Playwright para flujos críticos, deploy SPA y registro de URLs en Supabase).
+
+### 2026-12-06 — Sincronización PROD → DEV y Fase 13: Calidad + Cloudflare Pages (MacBook, Antigravity)
+
+**Base de datos DEV sincronizada desde PROD**
+- Se ejecutó `optinova-web/scripts/db/clone-prod-to-dev.sh --with-data` (PROD solo lectura, DEV `optinova-db` vaciado y restaurado atómicamente) y se aplicaron las 36 migraciones `#3` (`20261026150000_pacientes_fechas_date.sql`) a `#39` (`20261125130000_sale_sellers.sql`).
+- Huella verificada 100% exacta: `24,978` ventas (`S/. 7,022,210.17`), `1,795` pagos (`S/. 474,377.50`), `735` egresos (`S/. 61,799.96`), `15,355` pacientes (`15,158` activos + `197` archivados), `17,453` revisiones, `28,855` `venta_items` + `199` huérfanos (`= 29,054`), `3,164` armazones, `224` resinas y `6` usuarios.
+
+**Archivos creados / actualizados (Fase 13)**
+- Resiliencia de errores:
+  - `src/components/shared/ErrorBoundary.tsx`: `AppErrorBoundary` global (≈ `ErrorWidget.builder` de Flutter) y `RouteErrorFallback` para `errorElement` de React Router (detecta también fallos de carga de chunks lazy tras un nuevo despliegue y muestra aviso de recarga).
+  - `src/App.tsx` y `src/app/router.tsx`: montaje de `AppErrorBoundary` y `errorElement: <RouteErrorFallback />`.
+- Optimización de bundle:
+  - `vite.config.ts`: `build.rolldownOptions.output.codeSplitting.groups` separando `vendor-react`, `vendor-supabase`, `vendor-query`, `vendor-radix` y `vendor-charts`. El chunk de entrada `index.js` bajó de `921.23 kB` (`271.76 kB` gzip) a `88.89 kB` (`26.49 kB` gzip), eliminando todas las advertencias de tamaño de Vite.
+- Accesibilidad, marca y limpieza:
+  - `src/layouts/DashboardLayout.tsx`: skip-link de teclado (`Saltar al contenido principal`) y `<main id="main-content" tabIndex={-1}>`.
+  - `public/favicon.svg` (reemplaza el rayo por defecto de Vite por el icono de lente Optinova) e `index.html` (`meta description` y `theme-color`).
+  - Eliminados archivos sobrantes sin uso: `public/icons.svg` y `src/components/shared/ComingSoonPage.tsx`.
+- Cloudflare Pages:
+  - `public/_headers`: cabeceras de seguridad (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`), `no-cache` para `/index.html` y caché inmutable de 1 año en `/assets/*`. Sin `404.html` ni `_redirects` catch-all para aprovechar el modo SPA nativo de Cloudflare Pages sin warnings de bucle.
+  - `README.md`: sección completa de despliegue en Cloudflare Pages + registro de `Redirect URLs` en Supabase Auth.
+- Tests:
+  - `src/components/shared/__tests__/error-boundary.test.tsx` (2 tests: captura/recuperación en `AppErrorBoundary` y aviso de nueva versión en `RouteErrorFallback`).
+
+**Verificación**
+- `pnpm format:check`, `pnpm lint`, `pnpm test` (26 archivos, 71 tests) y `pnpm build` (425 ms, 0 errores, 0 advertencias) pasando en verde.
+
+**Siguiente paso exacto:** conectar `MeloGon/oftal_react` en Cloudflare Pages con las variables `NODE_VERSION=24`, `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`, registrar la URL `*.pages.dev` en Supabase Auth (`URL Configuration`) y, si el dueño desea, añadir tests E2E con Playwright.

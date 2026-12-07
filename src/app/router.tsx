@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
+import { RouteErrorFallback } from '@/components/shared/ErrorBoundary'
 import { NotFoundPage } from '@/components/shared/NotFoundPage'
 import { SplashScreen } from '@/components/shared/SplashScreen'
 import { AuthLayout } from '@/layouts/AuthLayout'
@@ -18,6 +19,7 @@ import { ROUTES } from './routes'
 export const appRoutes: RouteObject[] = [
   {
     HydrateFallback: SplashScreen,
+    errorElement: <RouteErrorFallback />,
     children: [
       {
         path: ROUTES.splash,

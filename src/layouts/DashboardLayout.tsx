@@ -69,6 +69,14 @@ export function DashboardLayout() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-background text-foreground">
+      {/* Enlace de accesibilidad para usuarios de teclado: salta directo al contenido principal */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:shadow-md"
+      >
+        Saltar al contenido principal
+      </a>
+
       {/* Sidebar fija en tablet (solo íconos) y escritorio ancho (colapsable) */}
       {isTablet && (
         <Sidebar
@@ -91,7 +99,7 @@ export function DashboardLayout() {
           }}
         />
 
-        <main className="flex-1 overflow-y-auto">
+        <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto focus:outline-none">
           <div className="mx-auto w-full max-w-[1600px] p-4 md:p-6">
             {/* Suspense muestra un skeleton mientras se carga el chunk JS de la ruta lazy */}
             <Suspense fallback={<RouteSkeleton />}>
