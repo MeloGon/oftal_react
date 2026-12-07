@@ -4,7 +4,13 @@ import { NotFoundPage } from '@/components/shared/NotFoundPage'
 import { SplashScreen } from '@/components/shared/SplashScreen'
 import { AuthLayout } from '@/layouts/AuthLayout'
 import { DashboardLayout } from '@/layouts/DashboardLayout'
-import { RedirectIfAuthenticated, RequireAuth, RequireRole, SplashRoute } from './guards'
+import {
+  RedirectIfAuthenticated,
+  RequireAuth,
+  RequireModule,
+  RequireRole,
+  SplashRoute,
+} from './guards'
 import { ROUTES } from './routes'
 
 // Árbol de rutas de la aplicación (≈ `appRouter` en `oftal_web/lib/router/app_router.dart`).
@@ -48,28 +54,53 @@ export const appRoutes: RouteObject[] = [
             element: <DashboardLayout />,
             children: [
               {
-                index: true,
-                lazy: () => import('@/features/dashboard/routes/DashboardPage'),
+                element: <RequireModule module="dashboard" />,
+                children: [
+                  {
+                    index: true,
+                    lazy: () => import('@/features/dashboard/routes/DashboardPage'),
+                  },
+                ],
               },
               {
-                path: 'search-patient',
-                lazy: () => import('@/features/patients/routes/SearchPatientPage'),
+                element: <RequireModule module="search_patient" />,
+                children: [
+                  {
+                    path: 'search-patient',
+                    lazy: () => import('@/features/patients/routes/SearchPatientPage'),
+                  },
+                  {
+                    path: 'search-patient/:id',
+                    lazy: () => import('@/features/patients/routes/PatientDetailPage'),
+                  },
+                ],
               },
               {
-                path: 'search-patient/:id',
-                lazy: () => import('@/features/patients/routes/PatientDetailPage'),
+                element: <RequireModule module="sell" />,
+                children: [
+                  {
+                    path: 'sell',
+                    lazy: () => import('@/features/sell/routes/SellPage'),
+                  },
+                ],
               },
               {
-                path: 'sell',
-                lazy: () => import('@/features/sell/routes/SellPage'),
+                element: <RequireModule module="sales_history" />,
+                children: [
+                  {
+                    path: 'sales-history',
+                    lazy: () => import('@/features/sales-history/routes/SalesHistoryPage'),
+                  },
+                ],
               },
               {
-                path: 'sales-history',
-                lazy: () => import('@/features/sales-history/routes/SalesHistoryPage'),
-              },
-              {
-                path: 'expenses',
-                lazy: () => import('@/features/expenses/routes/ExpensesPage'),
+                element: <RequireModule module="expenses" />,
+                children: [
+                  {
+                    path: 'expenses',
+                    lazy: () => import('@/features/expenses/routes/ExpensesPage'),
+                  },
+                ],
               },
               {
                 path: 'settings',
@@ -80,16 +111,26 @@ export const appRoutes: RouteObject[] = [
                     element: <Navigate to={ROUTES.dashboard} replace />,
                   },
                   {
-                    path: 'appearance',
-                    lazy: () => import('@/features/appearance/routes/AppearancePage'),
+                    element: <RequireModule module="appearance" />,
+                    children: [
+                      {
+                        path: 'appearance',
+                        lazy: () => import('@/features/appearance/routes/AppearancePage'),
+                      },
+                    ],
                   },
                   {
-                    element: <RequireRole minRole="supervisor" />,
+                    element: <RequireModule module="payments_report" />,
                     children: [
                       {
                         path: 'payments-report',
                         lazy: () => import('@/features/reports/routes/PaymentsReportPage'),
                       },
+                    ],
+                  },
+                  {
+                    element: <RequireModule module="features" />,
+                    children: [
                       {
                         path: 'features',
                         lazy: () => import('@/features/admin/routes/FeaturesPage'),
@@ -97,16 +138,26 @@ export const appRoutes: RouteObject[] = [
                     ],
                   },
                   {
-                    element: <RequireRole minRole="admin" />,
+                    element: <RequireModule module="resins" />,
                     children: [
                       {
                         path: 'resins',
                         lazy: () => import('@/features/inventory/routes/ResinsPage'),
                       },
+                    ],
+                  },
+                  {
+                    element: <RequireModule module="mounts" />,
+                    children: [
                       {
                         path: 'mounts',
                         lazy: () => import('@/features/inventory/routes/MountsPage'),
                       },
+                    ],
+                  },
+                  {
+                    element: <RequireModule module="sales_by_seller" />,
+                    children: [
                       {
                         path: 'sales-by-seller',
                         lazy: () => import('@/features/reports/routes/SalesBySellerPage'),
@@ -115,10 +166,20 @@ export const appRoutes: RouteObject[] = [
                         path: 'sales-by-seller/:name',
                         lazy: () => import('@/features/reports/routes/SellerSalesPage'),
                       },
+                    ],
+                  },
+                  {
+                    element: <RequireModule module="branches" />,
+                    children: [
                       {
                         path: 'branches',
                         lazy: () => import('@/features/branches/routes/BranchesPage'),
                       },
+                    ],
+                  },
+                  {
+                    element: <RequireModule module="audit_logs" />,
+                    children: [
                       {
                         path: 'audit-logs',
                         lazy: () => import('@/features/admin/routes/AuditLogsPage'),
@@ -131,6 +192,10 @@ export const appRoutes: RouteObject[] = [
                       {
                         path: 'users-management',
                         lazy: () => import('@/features/admin/routes/UsersManagementPage'),
+                      },
+                      {
+                        path: 'role-permissions',
+                        lazy: () => import('@/features/admin/routes/RolePermissionsPage'),
                       },
                     ],
                   },

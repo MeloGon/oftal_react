@@ -3,8 +3,10 @@ import { useRepositories } from '@/app/repositories-context'
 import type {
   AuditLogSearchFilters,
   CreateManagedUserInput,
+  SetRoleModulePermissionInput,
   UpdateManagedUserInput,
 } from '@/domain'
+import { modulePermissionsKeys } from '@/hooks/use-module-permissions'
 
 export const adminKeys = {
   all: ['admin'] as const,
@@ -172,5 +174,55 @@ export function useResetManagedUserPasswordMutation() {
   return useMutation({
     mutationFn: ({ userId, newPassword }: { userId: string; newPassword: string }) =>
       usersAdmin.resetPassword(userId, newPassword),
+  })
+}
+
+export function usePermissionOrganizationsQuery() {
+  const { modulePermissions } = useRepositories()
+
+  return useQuery({
+    queryKey: modulePermissionsKeys.organizations(),
+    queryFn: () => modulePermissions.listOrganizations(),
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+export function useOrganizationModuleOverridesQuery(organizationId: string | null) {
+  const { modulePermissions } = useRepositories()
+
+  return useQuery({
+    queryKey: modulePermissionsKeys.byOrganization(organizationId ?? ''),
+    queryFn: () => modulePermissions.listOverrides(organizationId ?? undefined),
+    enabled: Boolean(organizationId),
+  })
+}
+
+export function useSetRoleModulePermissionMutation() {
+  const { modulePermissions } = useRepositories()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (input: SetRoleModulePermissionInput) => modulePermissions.setPermission(input),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: modulePermissionsKeys.all }),
+        queryClient.invalidateQueries({ queryKey: adminKeys.all }),
+      ])
+    },
+  })
+}
+
+export function useResetRoleModulePermissionsMutation() {
+  const { modulePermissions } = useRepositories()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (organizationId: string) => modulePermissions.resetOrganization(organizationId),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: modulePermissionsKeys.all }),
+        queryClient.invalidateQueries({ queryKey: adminKeys.all }),
+      ])
+    },
   })
 }

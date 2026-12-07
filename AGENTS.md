@@ -4,11 +4,9 @@ Instrucciones para cualquier agente de IA que trabaje en este repo (Claude Code,
 
 ## Antes de hacer nada
 
-1. Lee **`MIGRATION_LOG.md`** completo: tiene el plan por fases, las decisiones tomadas y el
-   **siguiente paso exacto**. No hagas nada antes de leerlo.
-2. El proyecto origen está en `../oftal_web` (Flutter Web), rama `feature/paridad-angular`. Úsalo como
-   referencia de comportamiento, pantallas y datos. No lo modifiques. Es la **única** referencia:
-   ignora cualquier otra app que mencionen sus docs (p. ej. una versión en Angular).
+1. Lee **`FEATURES_LOG.md`** (registro activo de features nuevos y cambios post-migración, con seguimiento de paridad para portar luego a `oftal_web`).
+2. Consulta **`MIGRATION_LOG.md`** como referencia histórica de la arquitectura, decisiones y fases 1–13 ya culminadas (no lo borres ni registres features nuevos ahí).
+3. El proyecto hermano en Flutter está en `../oftal_web`, rama `feature/paridad-angular`. Úsalo como referencia de comportamiento, pantallas y datos cuando corresponda. No lo modifiques salvo que el dueño lo pida explícitamente. Es la **única** referencia: ignora cualquier otra app que mencionen sus docs (p. ej. una versión en Angular).
 
 ## Qué es
 
@@ -23,8 +21,7 @@ El dueño es desarrollador Flutter senior (Riverpod, GetX, Stacked) y es nuevo e
 - Cada patrón nuevo de React/TS (hooks, estado, efectos, routing, queries, formularios) lleva un
   comentario breve que lo compare con su equivalente en Flutter. Ejemplo:
   `// useEffect con [] ≈ initState; la función que devuelve ≈ dispose`.
-- Al terminar cada fase: actualiza `MIGRATION_LOG.md` (bitácora + estado actual), resume los archivos
-  creados y los conceptos clave que debe observar, y **detente hasta que el dueño apruebe**.
+- Al terminar cada feature o ajuste nuevo: actualiza **`FEATURES_LOG.md`** (tabla de paridad hacia `oftal_web` + entrada en la bitácora con comportamiento, archivos clave, impacto en backend y notas para portar a Flutter), resume los archivos creados/modificados y los conceptos clave que debe observar, y **detente hasta que el dueño apruebe**.
 
 ## Reglas de código
 
@@ -65,4 +62,5 @@ El dueño es desarrollador Flutter senior (Riverpod, GetX, Stacked) y es nuevo e
 ## Multi-máquina
 
 El dueño alterna entre una PC con Windows y una MacBook, sincronizando con Git. Las sesiones de chat no
-se comparten, así que todo el contexto necesario para continuar tiene que estar en `MIGRATION_LOG.md`.
+se comparten, así que todo el contexto nuevo tiene que quedar en **`FEATURES_LOG.md`** (mientras que
+`MIGRATION_LOG.md` permanece como histórico de la migración).

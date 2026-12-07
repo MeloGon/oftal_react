@@ -7,6 +7,7 @@ import type {
   DashboardRepository,
   DashboardSummary,
   ExpensesRepository,
+  ModulePermissionsRepository,
   MountsRepository,
   PatientsRepository,
   PaymentsRepository,
@@ -99,6 +100,21 @@ const defaultExpensesRepo: ExpensesRepository = {
     return undefined
   },
   async deleteCategory() {
+    return undefined
+  },
+}
+
+const defaultModulePermissionsRepo: ModulePermissionsRepository = {
+  async listOrganizations() {
+    return []
+  },
+  async listOverrides() {
+    return []
+  },
+  async setPermission() {
+    return undefined
+  },
+  async resetOrganization() {
     return undefined
   },
 }
@@ -320,6 +336,7 @@ export function createFakeRepositories(overrides: Partial<Repositories> = {}): R
     branches: overrides.branches ?? defaultBranchesRepo,
     dashboard: overrides.dashboard ?? defaultDashboardRepo,
     expenses: overrides.expenses ?? defaultExpensesRepo,
+    modulePermissions: overrides.modulePermissions ?? defaultModulePermissionsRepo,
     patients: overrides.patients ?? defaultPatientsRepo,
     payments: overrides.payments ?? defaultPaymentsRepo,
     reports: overrides.reports ?? defaultReportsRepo,

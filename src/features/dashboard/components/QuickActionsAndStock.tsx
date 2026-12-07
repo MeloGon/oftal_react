@@ -5,32 +5,49 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { getLowStockItemName, type DashboardSummary } from '@/domain'
+import { useCurrentModulePermissions } from '@/hooks/use-module-permissions'
 
 export function QuickActionsCard() {
+  const { canAccess } = useCurrentModulePermissions()
+
+  const showSell = canAccess('sell')
+  const showSearchPatient = canAccess('search_patient')
+  const showSalesHistory = canAccess('sales_history')
+
+  if (!showSell && !showSearchPatient && !showSalesHistory) {
+    return null
+  }
+
   return (
     <Card>
       <CardHeader>
         <CardTitle className="text-base">Accesos rápidos</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
-        <Button className="justify-start" asChild>
-          <Link to={ROUTES.sell}>
-            <ShoppingCart className="size-4" />
-            Nueva venta
-          </Link>
-        </Button>
-        <Button variant="outline" className="justify-start" asChild>
-          <Link to={ROUTES.searchPatient}>
-            <Search className="size-4" />
-            Buscar paciente
-          </Link>
-        </Button>
-        <Button variant="outline" className="justify-start" asChild>
-          <Link to={ROUTES.salesHistory}>
-            <Receipt className="size-4" />
-            Historial de ventas
-          </Link>
-        </Button>
+        {showSell && (
+          <Button className="justify-start" asChild>
+            <Link to={ROUTES.sell}>
+              <ShoppingCart className="size-4" />
+              Nueva venta
+            </Link>
+          </Button>
+        )}
+        {showSearchPatient && (
+          <Button variant="outline" className="justify-start" asChild>
+            <Link to={ROUTES.searchPatient}>
+              <Search className="size-4" />
+              Buscar paciente
+            </Link>
+          </Button>
+        )}
+        {showSalesHistory && (
+          <Button variant="outline" className="justify-start" asChild>
+            <Link to={ROUTES.salesHistory}>
+              <Receipt className="size-4" />
+              Historial de ventas
+            </Link>
+          </Button>
+        )}
       </CardContent>
     </Card>
   )

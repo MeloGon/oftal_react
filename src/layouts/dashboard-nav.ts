@@ -2,6 +2,7 @@ import {
   ChartColumn,
   Glasses,
   HandCoins,
+  KeyRound,
   LayoutDashboard,
   Palette,
   Receipt,
@@ -16,7 +17,13 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { ROUTES } from '@/app/routes'
-import { hasRole, type UserRole } from '@/domain'
+import {
+  hasModuleAccess,
+  hasRole,
+  type AppModuleKey,
+  type ModulePermissionOverride,
+  type UserRole,
+} from '@/domain'
 
 // Configuración del menú lateral y metadatos de página
 // (≈ `oftal_web/lib/shared/layouts/dashboard/dashboard_nav.dart`).
@@ -25,6 +32,8 @@ export interface NavItem {
   readonly icon: LucideIcon
   readonly path: string
   readonly minRole: UserRole
+  /** Clave configurable en `rol_modulo_permisos`. Si se omite, el acceso se rige solo por `minRole`. */
+  readonly moduleKey?: AppModuleKey
   /** Activo solo si la ruta coincide exactamente (`/dashboard` es prefijo de todas). */
   readonly exact?: boolean
 }
@@ -48,6 +57,7 @@ export const DASHBOARD_NAV: readonly NavSection[] = [
         icon: LayoutDashboard,
         path: ROUTES.dashboard,
         minRole: 'vendedor',
+        moduleKey: 'dashboard',
         exact: true,
       },
       {
@@ -55,30 +65,35 @@ export const DASHBOARD_NAV: readonly NavSection[] = [
         icon: Search,
         path: ROUTES.searchPatient,
         minRole: 'vendedor',
+        moduleKey: 'search_patient',
       },
       {
         label: 'Nueva venta',
         icon: ShoppingCart,
         path: ROUTES.sell,
         minRole: 'vendedor',
+        moduleKey: 'sell',
       },
       {
         label: 'Historial de ventas',
         icon: Receipt,
         path: ROUTES.salesHistory,
         minRole: 'vendedor',
+        moduleKey: 'sales_history',
       },
       {
         label: 'Egresos',
         icon: Wallet,
         path: ROUTES.expenses,
         minRole: 'vendedor',
+        moduleKey: 'expenses',
       },
       {
         label: 'Apariencia',
         icon: Palette,
         path: ROUTES.appearance,
         minRole: 'vendedor',
+        moduleKey: 'appearance',
       },
     ],
   },
@@ -90,12 +105,14 @@ export const DASHBOARD_NAV: readonly NavSection[] = [
         icon: Glasses,
         path: ROUTES.resins,
         minRole: 'admin',
+        moduleKey: 'resins',
       },
       {
         label: 'Armazones',
         icon: ScanEye,
         path: ROUTES.mounts,
         minRole: 'admin',
+        moduleKey: 'mounts',
       },
     ],
   },
@@ -107,12 +124,14 @@ export const DASHBOARD_NAV: readonly NavSection[] = [
         icon: HandCoins,
         path: ROUTES.paymentsReport,
         minRole: 'supervisor',
+        moduleKey: 'payments_report',
       },
       {
         label: 'Ventas por vendedor',
         icon: ChartColumn,
         path: ROUTES.salesBySeller,
         minRole: 'admin',
+        moduleKey: 'sales_by_seller',
       },
     ],
   },
@@ -124,18 +143,21 @@ export const DASHBOARD_NAV: readonly NavSection[] = [
         icon: SlidersHorizontal,
         path: ROUTES.features,
         minRole: 'supervisor',
+        moduleKey: 'features',
       },
       {
         label: 'Sucursales',
         icon: Store,
         path: ROUTES.branches,
         minRole: 'admin',
+        moduleKey: 'branches',
       },
       {
         label: 'Auditoría',
         icon: ShieldCheck,
         path: ROUTES.auditLogs,
         minRole: 'admin',
+        moduleKey: 'audit_logs',
       },
     ],
   },
@@ -146,6 +168,12 @@ export const DASHBOARD_NAV: readonly NavSection[] = [
         label: 'Usuarios',
         icon: Users,
         path: ROUTES.usersManagement,
+        minRole: 'megadmin',
+      },
+      {
+        label: 'Permisos por rol',
+        icon: KeyRound,
+        path: ROUTES.rolePermissions,
         minRole: 'megadmin',
       },
     ],
@@ -160,12 +188,28 @@ export function isNavItemActive(item: NavItem, pathname: string): boolean {
   return pathname === item.path || pathname.startsWith(`${item.path}/`)
 }
 
-/** Filtra secciones e ítems visibles según el rol del usuario actual. */
-export function getVisibleNavSections(role: UserRole | null | undefined): readonly NavSection[] {
+/** Filtra secciones e ítems visibles según el rol y los permisos de módulo de su empresa. */
+export function getVisibleNavSections(
+  role: UserRole | null | undefined,
+  overrides: readonly ModulePermissionOverride[] = [],
+): readonly NavSection[] {
   return DASHBOARD_NAV.map((section) => ({
     title: section.title,
-    items: section.items.filter((item) => hasRole(role, item.minRole)),
+    items: section.items.filter((item) =>
+      item.moduleKey
+        ? hasModuleAccess(role, item.moduleKey, overrides)
+        : hasRole(role, item.minRole),
+    ),
   })).filter((section) => section.items.length > 0)
+}
+
+/** Primera ruta accesible para un rol (evita bucles de redirección si `dashboard` está desactivado). */
+export function getFirstAllowedPath(
+  role: UserRole | null | undefined,
+  overrides: readonly ModulePermissionOverride[] = [],
+): string | null {
+  const sections = getVisibleNavSections(role, overrides)
+  return sections[0]?.items[0]?.path ?? null
 }
 
 const STATIC_PAGE_META: Readonly<Record<string, PageMeta>> = {
@@ -224,6 +268,10 @@ const STATIC_PAGE_META: Readonly<Record<string, PageMeta>> = {
   [ROUTES.usersManagement]: {
     title: 'Usuarios',
     description: 'Crea, edita y desactiva usuarios; restablece su contraseña.',
+  },
+  [ROUTES.rolePermissions]: {
+    title: 'Permisos por rol',
+    description: 'Activa o desactiva a qué módulos puede acceder cada rol en cada empresa.',
   },
 }
 

@@ -518,6 +518,30 @@ export interface Database {
         }
         Relationships: []
       }
+      rol_modulo_permisos: {
+        Row: {
+          organizacion_id: string
+          rol: string
+          modulo: string
+          habilitado: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          organizacion_id: string
+          rol: string
+          modulo: string
+          habilitado: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          habilitado?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: Record<string, never>
     Functions: {
@@ -635,6 +659,21 @@ export interface Database {
       audit_logs_stats: {
         Args: Record<string, never>
         Returns: Json
+      }
+      set_role_module_permission: {
+        Args: {
+          p_organizacion_id: string
+          p_rol: string
+          p_modulo: string
+          p_habilitado: boolean
+        }
+        Returns: undefined
+      }
+      reset_role_module_permissions: {
+        Args: {
+          p_organizacion_id: string
+        }
+        Returns: undefined
       }
     }
     Enums: Record<string, never>

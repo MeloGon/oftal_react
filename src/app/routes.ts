@@ -20,4 +20,5 @@ export const ROUTES = {
   branches: '/dashboard/settings/branches',
   auditLogs: '/dashboard/settings/audit-logs',
   usersManagement: '/dashboard/settings/users-management',
+  rolePermissions: '/dashboard/settings/role-permissions',
 } as const

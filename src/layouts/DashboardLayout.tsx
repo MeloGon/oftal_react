@@ -7,6 +7,7 @@ import { RouteSkeleton } from '@/components/shared/RouteSkeleton'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { getErrorMessage } from '@/domain'
 import { useMediaQuery } from '@/hooks/use-media-query'
+import { useCurrentModulePermissions } from '@/hooks/use-module-permissions'
 import { useAuthStore } from '@/stores/auth-store'
 import { useUiStore } from '@/stores/ui-store'
 import { getPageMeta, getVisibleNavSections } from './dashboard-nav'
@@ -40,8 +41,14 @@ export function DashboardLayout() {
   })
   const isDrawerOpen = !isWide && drawerState.open && drawerState.pathname === location.pathname
 
-  // `useMemo` ≈ memoizar un cálculo derivado para no recomputar en cada render si `role` no cambió.
-  const sections = useMemo(() => getVisibleNavSections(profile?.role), [profile?.role])
+  const { overrides, canAccess } = useCurrentModulePermissions()
+
+  // `useMemo` ≈ memoizar un cálculo derivado para no recomputar en cada render si rol/permisos no cambiaron.
+  const sections = useMemo(
+    () => getVisibleNavSections(profile?.role, overrides),
+    [profile?.role, overrides],
+  )
+  const canAccessAppearance = canAccess('appearance')
   const pageMeta = getPageMeta(location.pathname)
 
   const handleToggleMenu = () => {
@@ -92,6 +99,7 @@ export function DashboardLayout() {
           title={pageMeta.title}
           description={pageMeta.description}
           profile={profile}
+          canAccessAppearance={canAccessAppearance}
           isRouteLoading={navigation.state === 'loading'}
           onToggleMenu={handleToggleMenu}
           onLogout={() => {

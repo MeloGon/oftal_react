@@ -1,7 +1,12 @@
+import { Lock } from 'lucide-react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { ROUTES } from '@/app/routes'
+import { RouteSkeleton } from '@/components/shared/RouteSkeleton'
 import { SplashScreen } from '@/components/shared/SplashScreen'
-import { hasRole, type UserRole } from '@/domain'
+import { Card, CardContent } from '@/components/ui/card'
+import { hasRole, type AppModuleKey, type UserRole } from '@/domain'
+import { useCurrentModulePermissions } from '@/hooks/use-module-permissions'
+import { getFirstAllowedPath } from '@/layouts/dashboard-nav'
 import { useAuthStore } from '@/stores/auth-store'
 
 interface RedirectLocationState {
@@ -81,20 +86,86 @@ export function RedirectIfAuthenticated() {
   return <Outlet />
 }
 
+function NoModuleAccess() {
+  return (
+    <div className="mx-auto max-w-md py-12">
+      <Card>
+        <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+          <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <Lock className="size-5" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-base font-semibold text-foreground">Sin módulos habilitados</h2>
+            <p className="text-sm text-muted-foreground">
+              Tu rol no tiene módulos habilitados actualmente en esta empresa. Contacta al
+              administrador de la plataforma.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
 interface RequireRoleProps {
   readonly minRole: UserRole
 }
 
 /**
  * Guard por rol mínimo (≈ chequeo con `hasRole(role, item.minRole)` en `app_router.dart`).
- * Se usa dentro de `RequireAuth`: si el rol del perfil no alcanza `minRole`, redirige a `/dashboard`.
+ * Se usa para rutas exclusivas de `megadmin` (Usuarios y Permisos por rol).
  */
 export function RequireRole({ minRole }: RequireRoleProps) {
   const role = useAuthStore((state) => state.profile?.role)
+  const location = useLocation()
+  const { overrides, isPending } = useCurrentModulePermissions()
 
-  if (!hasRole(role, minRole)) {
-    return <Navigate to={ROUTES.dashboard} replace />
+  if (hasRole(role, minRole)) {
+    return <Outlet />
   }
 
-  return <Outlet />
+  if (isPending) {
+    return <RouteSkeleton />
+  }
+
+  const fallback = getFirstAllowedPath(role, overrides)
+  if (fallback && fallback !== location.pathname) {
+    return <Navigate to={fallback} replace />
+  }
+
+  return <NoModuleAccess />
+}
+
+interface RequireModuleProps {
+  readonly module: AppModuleKey
+}
+
+/**
+ * Guard dinámico por módulo configurado por empresa (`rol_modulo_permisos`).
+ * Espera a cargar los overrides de la organización para evitar redirecciones falsas; si el
+ * módulo está desactivado, redirige al primer módulo permitido o muestra un aviso sin bucles.
+ */
+export function RequireModule({ module }: RequireModuleProps) {
+  const role = useAuthStore((state) => state.profile?.role)
+  const location = useLocation()
+  const { overrides, isPending, canAccess } = useCurrentModulePermissions()
+
+  if (role === 'megadmin') {
+    return <Outlet />
+  }
+
+  if (isPending) {
+    return <RouteSkeleton />
+  }
+
+  if (canAccess(module)) {
+    return <Outlet />
+  }
+
+  const fallback = getFirstAllowedPath(role, overrides)
+  if (fallback && fallback !== location.pathname) {
+    return <Navigate to={fallback} replace />
+  }
+
+  return <NoModuleAccess />
 }

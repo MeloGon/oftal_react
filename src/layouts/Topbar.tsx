@@ -20,6 +20,7 @@ interface TopbarProps {
   readonly title: string
   readonly description?: string
   readonly profile: UserProfile | null
+  readonly canAccessAppearance?: boolean
   readonly isRouteLoading?: boolean
   readonly onToggleMenu: () => void
   readonly onLogout: () => void
@@ -40,6 +41,7 @@ export function Topbar({
   title,
   description,
   profile,
+  canAccessAppearance = true,
   isRouteLoading = false,
   onToggleMenu,
   onLogout,
@@ -150,15 +152,19 @@ export function Topbar({
                 </p>
               </div>
             </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem asChild>
-                <Link to={ROUTES.appearance}>
-                  <Palette className="size-4" />
-                  <span>Apariencia</span>
-                </Link>
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
+            {canAccessAppearance && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  <DropdownMenuItem asChild>
+                    <Link to={ROUTES.appearance}>
+                      <Palette className="size-4" />
+                      <span>Apariencia</span>
+                    </Link>
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              </>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onSelect={onLogout}>
               <LogOut className="size-4" />

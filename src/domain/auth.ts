@@ -17,6 +17,8 @@ export interface UserProfile {
   readonly email: string
   /** Permiso individual del vendedor para cambiar la fecha de una venta. */
   readonly canChangeDate: boolean
+  /** Organización (empresa) a la que pertenece el perfil. */
+  readonly organizationId?: string | null
 }
 
 export interface SignInResult {
