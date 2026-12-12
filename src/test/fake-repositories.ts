@@ -15,6 +15,7 @@ import type {
   ResinsRepository,
   ReviewsRepository,
   SalesRepository,
+  SellersRepository,
   UsersAdminRepository,
 } from '@/domain'
 import type { Repositories } from '@/infrastructure'
@@ -326,6 +327,18 @@ const defaultResinsRepo: ResinsRepository = {
   },
 }
 
+const defaultSellersRepo: SellersRepository = {
+  async list() {
+    return []
+  },
+  async create() {
+    return undefined
+  },
+  async update() {
+    return undefined
+  },
+}
+
 /** Fábrica de repositorios falsos para tests: permite sobrescribir solo los relevantes al caso. */
 export function createFakeRepositories(overrides: Partial<Repositories> = {}): Repositories {
   return {
@@ -342,6 +355,7 @@ export function createFakeRepositories(overrides: Partial<Repositories> = {}): R
     reports: overrides.reports ?? defaultReportsRepo,
     reviews: overrides.reviews ?? defaultReviewsRepo,
     sales: overrides.sales ?? defaultSalesRepo,
+    sellers: overrides.sellers ?? defaultSellersRepo,
     mounts: overrides.mounts ?? defaultMountsRepo,
     resins: overrides.resins ?? defaultResinsRepo,
     usersAdmin: overrides.usersAdmin ?? defaultUsersAdminRepo,

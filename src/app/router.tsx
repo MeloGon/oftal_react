@@ -138,6 +138,15 @@ export const appRoutes: RouteObject[] = [
                     ],
                   },
                   {
+                    element: <RequireModule module="sellers" />,
+                    children: [
+                      {
+                        path: 'sellers',
+                        lazy: () => import('@/features/admin/routes/SellersPage'),
+                      },
+                    ],
+                  },
+                  {
                     element: <RequireModule module="resins" />,
                     children: [
                       {

@@ -19,6 +19,7 @@ export const APP_MODULES = [
   'payments_report',
   'sales_by_seller',
   'features',
+  'sellers',
   'branches',
   'audit_logs',
 ] as const
@@ -114,6 +115,13 @@ export const APP_MODULE_CATALOG: readonly AppModuleMeta[] = [
     defaultMinRole: 'supervisor',
   },
   {
+    key: 'sellers',
+    label: 'Vendedores',
+    description: 'Catálogo de vendedores activos e inactivos para ventas e historial.',
+    section: 'Administración',
+    defaultMinRole: 'admin',
+  },
+  {
     key: 'branches',
     label: 'Sucursales',
     description: 'Creación, edición y cierre de sucursales de la empresa.',
@@ -192,6 +200,7 @@ function buildRoleAccessRecord(
     payments_report: resolve('payments_report'),
     sales_by_seller: resolve('sales_by_seller'),
     features: resolve('features'),
+    sellers: resolve('sellers'),
     branches: resolve('branches'),
     audit_logs: resolve('audit_logs'),
   }

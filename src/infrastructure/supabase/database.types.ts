@@ -454,15 +454,28 @@ export interface Database {
       vendedores: {
         Row: {
           id: number
-          nombre: string
+          nombre: string | null
+          activo: boolean
+          organizacion_id: string | null
         }
         Insert: {
           nombre: string
+          activo?: boolean
+          organizacion_id?: string | null
         }
         Update: {
           nombre?: string
+          activo?: boolean
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'vendedores_organizacion_id_fkey'
+            columns: ['organizacion_id']
+            isOneToOne: false
+            referencedRelation: 'organizaciones'
+            referencedColumns: ['id']
+          },
+        ]
       }
       audit_logs: {
         Row: {
@@ -672,6 +685,21 @@ export interface Database {
       reset_role_module_permissions: {
         Args: {
           p_organizacion_id: string
+        }
+        Returns: undefined
+      }
+      crear_vendedor: {
+        Args: {
+          p_nombre: string
+          p_organizacion?: string | null
+        }
+        Returns: number
+      }
+      editar_vendedor: {
+        Args: {
+          p_id: number
+          p_nombre?: string | null
+          p_activo?: boolean | null
         }
         Returns: undefined
       }

@@ -14,6 +14,7 @@ import type {
   ResinsRepository,
   ReviewsRepository,
   SalesRepository,
+  SellersRepository,
   UsersAdminRepository,
 } from '@/domain'
 import { supabaseAdminSettingsRepository } from './supabase/admin-settings.supabase'
@@ -30,6 +31,7 @@ import { supabasePaymentsRepository } from './supabase/payments.supabase'
 import { supabaseReportsRepository } from './supabase/reports.supabase'
 import { supabaseReviewsRepository } from './supabase/reviews.supabase'
 import { supabaseSalesRepository } from './supabase/sales.supabase'
+import { supabaseSellersRepository } from './supabase/sellers.supabase'
 import { supabaseUsersAdminRepository } from './supabase/users-admin.supabase'
 
 export interface Repositories {
@@ -46,6 +48,7 @@ export interface Repositories {
   readonly reports: ReportsRepository
   readonly reviews: ReviewsRepository
   readonly sales: SalesRepository
+  readonly sellers: SellersRepository
   readonly mounts: MountsRepository
   readonly resins: ResinsRepository
   readonly usersAdmin: UsersAdminRepository
@@ -70,6 +73,7 @@ export const repositories: Repositories = {
   reports: supabaseReportsRepository,
   reviews: supabaseReviewsRepository,
   sales: supabaseSalesRepository,
+  sellers: supabaseSellersRepository,
   mounts: supabaseMountsRepository,
   resins: supabaseResinsRepository,
   usersAdmin: supabaseUsersAdminRepository,

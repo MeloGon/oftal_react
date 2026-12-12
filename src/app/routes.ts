@@ -17,6 +17,7 @@ export const ROUTES = {
   salesBySeller: '/dashboard/settings/sales-by-seller',
   sellerSales: (name: string) => `/dashboard/settings/sales-by-seller/${encodeURIComponent(name)}`,
   features: '/dashboard/settings/features',
+  sellers: '/dashboard/settings/sellers',
   branches: '/dashboard/settings/branches',
   auditLogs: '/dashboard/settings/audit-logs',
   usersManagement: '/dashboard/settings/users-management',

@@ -12,6 +12,7 @@ import {
   ShoppingCart,
   SlidersHorizontal,
   Store,
+  UserCheck,
   Users,
   Wallet,
   type LucideIcon,
@@ -146,6 +147,13 @@ export const DASHBOARD_NAV: readonly NavSection[] = [
         moduleKey: 'features',
       },
       {
+        label: 'Vendedores',
+        icon: UserCheck,
+        path: ROUTES.sellers,
+        minRole: 'admin',
+        moduleKey: 'sellers',
+      },
+      {
         label: 'Sucursales',
         icon: Store,
         path: ROUTES.branches,
@@ -252,6 +260,10 @@ const STATIC_PAGE_META: Readonly<Record<string, PageMeta>> = {
   [ROUTES.features]: {
     title: 'Funcionalidades',
     description: 'Permisos de vendedores y funciones de la app.',
+  },
+  [ROUTES.sellers]: {
+    title: 'Vendedores',
+    description: 'Activa, desactiva o agrega vendedores disponibles para ventas e historial.',
   },
   [ROUTES.auditLogs]: {
     title: 'Auditoría',

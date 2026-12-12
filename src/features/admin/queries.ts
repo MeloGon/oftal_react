@@ -3,8 +3,10 @@ import { useRepositories } from '@/app/repositories-context'
 import type {
   AuditLogSearchFilters,
   CreateManagedUserInput,
+  CreateSellerInput,
   SetRoleModulePermissionInput,
   UpdateManagedUserInput,
+  UpdateSellerInput,
 } from '@/domain'
 import { modulePermissionsKeys } from '@/hooks/use-module-permissions'
 
@@ -17,6 +19,7 @@ export const adminKeys = {
   auditSearch: (filters: AuditLogSearchFilters) => ['admin', 'audit', 'search', filters] as const,
   auditStats: () => ['admin', 'audit', 'stats'] as const,
   users: () => ['admin', 'users'] as const,
+  sellers: () => ['admin', 'sellers'] as const,
 }
 
 export function useAppFeaturesQuery(enabled: boolean) {
@@ -222,6 +225,47 @@ export function useResetRoleModulePermissionsMutation() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: modulePermissionsKeys.all }),
         queryClient.invalidateQueries({ queryKey: adminKeys.all }),
+      ])
+    },
+  })
+}
+
+export function useManagedSellersQuery() {
+  const { sellers } = useRepositories()
+
+  return useQuery({
+    queryKey: adminKeys.sellers(),
+    queryFn: () => sellers.list(),
+  })
+}
+
+export function useCreateSellerMutation() {
+  const { sellers } = useRepositories()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (input: CreateSellerInput) => sellers.create(input),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: adminKeys.sellers() }),
+        queryClient.invalidateQueries({ queryKey: ['sell'] }),
+        queryClient.invalidateQueries({ queryKey: ['sales-history'] }),
+      ])
+    },
+  })
+}
+
+export function useUpdateSellerMutation() {
+  const { sellers } = useRepositories()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (input: UpdateSellerInput) => sellers.update(input),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: adminKeys.sellers() }),
+        queryClient.invalidateQueries({ queryKey: ['sell'] }),
+        queryClient.invalidateQueries({ queryKey: ['sales-history'] }),
       ])
     },
   })

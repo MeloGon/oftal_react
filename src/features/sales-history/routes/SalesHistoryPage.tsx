@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Receipt, Search, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useRepositories } from '@/app/repositories-context'
@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { getErrorMessage, type Sale, type SaleStatusFilter } from '@/domain'
 import { formatCurrency, pluralizeSales } from '@/lib/format'
@@ -27,6 +28,7 @@ import { RegisterPaymentDialog } from '../components/RegisterPaymentDialog'
 import { SaleDetailsDialog } from '../components/SaleDetailsDialog'
 import { SaleHistoryRow } from '../components/SaleHistoryRow'
 import {
+  useActiveSellersQuery,
   useSalesHistoryAppConfigQuery,
   useSalesHistoryBranchesQuery,
   useSalesHistoryCountsQuery,
@@ -58,6 +60,7 @@ export function SalesHistoryPage() {
   const [date, setDate] = useState('')
   const [branch, setBranch] = useState<string | null>(null)
   const [seller, setSeller] = useState<string | null>(null)
+  const [includeHistoricalSellers, setIncludeHistoricalSellers] = useState(false)
   const [status, setStatus] = useState<SaleStatusFilter>('all')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(25)
@@ -83,7 +86,8 @@ export function SalesHistoryPage() {
     pageSize,
   })
   const countsQuery = useSalesHistoryCountsQuery(baseFilters)
-  const sellersQuery = useSaleSellersQuery()
+  const activeSellersQuery = useActiveSellersQuery()
+  const historicalSellersQuery = useSaleSellersQuery(includeHistoricalSellers)
   const branchesQuery = useSalesHistoryBranchesQuery()
   const appConfigQuery = useSalesHistoryAppConfigQuery()
 
@@ -92,8 +96,30 @@ export function SalesHistoryPage() {
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
   const effectivePage = Math.min(page, totalPages)
   const counts = countsQuery.data ?? { all: 0, balance: 0, paid: 0 }
-  const sellers = sellersQuery.data ?? []
   const branches = branchesQuery.data ?? []
+
+  // Por defecto mostramos solo los vendedores activos del catálogo (`public.vendedores`).
+  // Si el usuario activa "Históricos", combinamos también los nombres pasados de `sale_sellers()`.
+  const sellerOptions = useMemo(() => {
+    const activeNames = (activeSellersQuery.data ?? [])
+      .map((item) => item.name.trim())
+      .filter((name) => name.length > 0)
+
+    if (!includeHistoricalSellers) {
+      return activeNames
+    }
+
+    const seen = new Set(activeNames.map((name) => name.toLowerCase()))
+    const merged = [...activeNames]
+    for (const item of historicalSellersQuery.data ?? []) {
+      const normalized = item.name.trim()
+      if (normalized.length > 0 && !seen.has(normalized.toLowerCase())) {
+        seen.add(normalized.toLowerCase())
+        merged.push(normalized)
+      }
+    }
+    return merged.sort((a, b) => a.localeCompare(b, 'es'))
+  }, [activeSellersQuery.data, historicalSellersQuery.data, includeHistoricalSellers])
 
   // Permiso de cambiar fecha: interruptor global en `app_config` + permiso individual en `perfiles`.
   const changeDateFlag = appConfigQuery.data?.feature_change_date
@@ -238,9 +264,30 @@ export function SalesHistoryPage() {
                 </Select>
               </div>
 
-              {/* Vendedor (`sale_sellers`) */}
-              <div className="space-y-1.5 xl:w-52">
-                <Label htmlFor="sales-history-seller">Vendedor</Label>
+              {/* Vendedor (activos por defecto + toggle opcional de históricos) */}
+              <div className="space-y-1.5 xl:w-56">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="sales-history-seller">Vendedor</Label>
+                  <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <Switch
+                      aria-label="Incluir vendedores históricos"
+                      checked={includeHistoricalSellers}
+                      onCheckedChange={(checked) => {
+                        setIncludeHistoricalSellers(checked)
+                        if (!checked && seller) {
+                          const activeSet = new Set(
+                            (activeSellersQuery.data ?? []).map((s) => s.name.trim().toLowerCase()),
+                          )
+                          if (!activeSet.has(seller.trim().toLowerCase())) {
+                            setSeller(null)
+                            setPage(1)
+                          }
+                        }
+                      }}
+                    />
+                    <span>Históricos</span>
+                  </label>
+                </div>
                 <Select
                   value={seller ?? ALL_SENTINEL}
                   onValueChange={(value) => {
@@ -253,9 +300,9 @@ export function SalesHistoryPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={ALL_SENTINEL}>Todos los vendedores</SelectItem>
-                    {sellers.map((s) => (
-                      <SelectItem key={s.name} value={s.name}>
-                        {s.name}
+                    {sellerOptions.map((name) => (
+                      <SelectItem key={name} value={name}>
+                        {name}
                       </SelectItem>
                     ))}
                   </SelectContent>

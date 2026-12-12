@@ -13,9 +13,10 @@
 
 ## Pendientes de portar a `oftal_web` (Flutter)
 
-| ID    | Fecha      | Feature / Cambio                                                            | Rama          | Impacto Backend / BD                                                                                                                              | Estado en `oftal_web` |
-| ----- | ---------- | --------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| F-001 | 2026-12-07 | Administración dinámica de permisos de módulos por rol y empresa (Megadmin) | `development` | Tabla `rol_modulo_permisos`, `rol_tiene_modulo()`, RPCs `set_role_module_permission` / `reset_role_module_permissions` y sincronización de 7 RPCs | Pendiente             |
+| ID    | Fecha      | Feature / Cambio                                                                                           | Rama          | Impacto Backend / BD                                                                                                                              | Estado en `oftal_web` |
+| ----- | ---------- | ---------------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| F-001 | 2026-12-07 | Administración dinámica de permisos de módulos por rol y empresa (Megadmin)                                | `development` | Tabla `rol_modulo_permisos`, `rol_tiene_modulo()`, RPCs `set_role_module_permission` / `reset_role_module_permissions` y sincronización de 7 RPCs | Pendiente             |
+| F-002 | 2026-12-07 | Catálogo de vendedores activos/inactivos (independiente de cuentas) + filtro limpio en Historial de ventas | `development` | Columna `vendedores.activo`, módulo `sellers` en `rol_modulo_permisos`, RPCs `crear_vendedor` / `editar_vendedor` (+ script rollback)             | Pendiente             |
 
 Estados posibles: `Pendiente` · `En progreso` · `Portado` · `Solo React`
 
@@ -84,3 +85,36 @@ final de la **Bitácora** con este formato:
 - La tabla `rol_modulo_permisos` y las RPCs en Supabase serán reutilizables directamente desde Flutter una vez que la migración pase a producción.
 - Añadir `organizacionId` a `ProfileModel`, un `ModulePermissionsRepository` + `FutureProvider` en Riverpod que consulte `rol_modulo_permisos`, y reemplazar los chequeos estáticos `hasRole(role, item.minRole)` en `dashboard_nav.dart` y `app_router.dart` por `hasModuleAccess(role, moduleKey, overrides)` con fallback al primer módulo permitido.
 - Agregar la pantalla `RolePermissionsView` en `Súper administración` solo para `megadmin`.
+
+### F-002 · 2026-12-07 — Gestión independiente de vendedores activos/inactivos y filtro en Historial de ventas
+
+- **Rama:** `development`
+- **Estado en `oftal_web`:** `Pendiente`
+- **Impacto en Backend / Supabase:** Migración [`supabase/migrations/20261207180000_vendedores_activo.sql`](supabase/migrations/20261207180000_vendedores_activo.sql) aplicada en DEV (`optinova-db`).
+  - Nueva columna `activo boolean not null default true` en `public.vendedores` + índice `(organizacion_id, activo)`. Todos los vendedores existentes quedan activos por defecto y no se toca ninguna venta histórica.
+  - Nuevo módulo configurable `sellers` registrado en `rol_modulo_permisos` / `rol_tiene_modulo()` (por defecto `admin+`).
+  - Nuevas RPCs auditadas `public.crear_vendedor(p_nombre, p_organizacion)` y `public.editar_vendedor(p_id, p_nombre, p_activo)`.
+  - **Rollback listo:** [`supabase/migrations/20261207180000_vendedores_activo.rollback.sql`](supabase/migrations/20261207180000_vendedores_activo.rollback.sql) revierte la BD limpiamente y `git revert` revierte el código sin pérdida de datos.
+
+**Qué cambia (comportamiento y UX)**
+
+- Nueva pantalla **Administración → Vendedores** (`/dashboard/settings/sellers`, por defecto `admin+`, configurable desde _Permisos por rol_): permite crear, renombrar y activar/desactivar vendedores con un `Switch` de forma independiente a las cuentas `perfiles`.
+- **Nueva venta** (`listSellers`): ahora filtra `vendedores.activo = true`, mostrando solo vendedores activos.
+- **Historial de ventas**: el selector de **Vendedor** muestra por defecto únicamente los **vendedores activos** (`public.vendedores` con `activo = true`), e incluye un switch compacto **Históricos** (desactivado por defecto) que, al encenderse, agrega los nombres históricos de `sale_sellers()` para consultar ventas antiguas si hace falta.
+
+**Archivos clave en `oftal_react`**
+
+- `supabase/migrations/20261207180000_vendedores_activo.sql` y `supabase/migrations/20261207180000_vendedores_activo.rollback.sql`
+- `src/domain/seller.ts`, `src/domain/index.ts`, `src/domain/module-permissions.ts`
+- `src/infrastructure/supabase/sellers.supabase.ts`, `src/infrastructure/supabase/sales.supabase.ts`, `src/infrastructure/supabase/database.types.ts`, `src/infrastructure/index.ts`
+- `src/app/routes.ts`, `src/app/router.tsx`, `src/layouts/dashboard-nav.ts`
+- `src/features/admin/schemas.ts`, `src/features/admin/queries.ts`, `src/features/admin/routes/SellersPage.tsx`
+- `src/features/sales-history/queries.ts`, `src/features/sales-history/routes/SalesHistoryPage.tsx`
+- Tests: `src/features/admin/__tests__/sellers-page.test.tsx`, `src/test/fake-repositories.ts`
+
+**Notas para portar a `oftal_web` (Flutter)**
+
+- Reutilizar `vendedores.activo` y las RPCs `crear_vendedor` / `editar_vendedor`.
+- En `SellerRemoteDataSourceImpl.listSellers()`, añadir `.eq('activo', true)`.
+- En `SalesHistoryView`, usar la lista de vendedores activos por defecto y añadir un toggle opcional para cargar `sale_sellers()` históricos.
+- Agregar pantalla `SellersView` en la sección `Administración`.

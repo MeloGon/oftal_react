@@ -13,6 +13,7 @@ export const salesHistoryKeys = {
   table: (filters: SaleHistoryFilters) => ['sales-history', 'table', filters] as const,
   counts: (filters: SaleHistoryFilterBase) => ['sales-history', 'counts', filters] as const,
   sellers: () => ['sales-history', 'sellers'] as const,
+  activeSellers: () => ['sales-history', 'active-sellers'] as const,
   branches: () => ['sales-history', 'branches'] as const,
   appConfig: () => ['sales-history', 'app-config'] as const,
   details: (saleId: string) => ['sales-history', 'details', saleId] as const,
@@ -40,12 +41,23 @@ export function useSalesHistoryCountsQuery(filters: SaleHistoryFilterBase) {
   })
 }
 
-export function useSaleSellersQuery() {
+export function useActiveSellersQuery() {
+  const { sales } = useRepositories()
+
+  return useQuery({
+    queryKey: salesHistoryKeys.activeSellers(),
+    queryFn: () => sales.listSellers(),
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+export function useSaleSellersQuery(enabled = true) {
   const { sales } = useRepositories()
 
   return useQuery({
     queryKey: salesHistoryKeys.sellers(),
     queryFn: () => sales.listSaleSellers(),
+    enabled,
     staleTime: 5 * 60 * 1000,
   })
 }

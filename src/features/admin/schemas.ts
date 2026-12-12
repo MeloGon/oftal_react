@@ -36,3 +36,13 @@ export const resetPasswordSchema = z
   })
 
 export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>
+
+export const sellerFormSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Ingresa el nombre del vendedor.')
+    .max(80, 'El nombre no puede pasar de 80 caracteres.'),
+})
+
+export type SellerFormValues = z.infer<typeof sellerFormSchema>
