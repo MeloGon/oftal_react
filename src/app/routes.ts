@@ -20,6 +20,9 @@ export const ROUTES = {
   sellers: '/dashboard/settings/sellers',
   branches: '/dashboard/settings/branches',
   auditLogs: '/dashboard/settings/audit-logs',
+  organizations: '/dashboard/settings/organizations',
+  organizationDetail: (orgId: string) =>
+    `/dashboard/settings/organizations/${encodeURIComponent(orgId)}`,
   usersManagement: '/dashboard/settings/users-management',
   rolePermissions: '/dashboard/settings/role-permissions',
 } as const

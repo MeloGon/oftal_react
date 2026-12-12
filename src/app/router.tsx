@@ -199,6 +199,14 @@ export const appRoutes: RouteObject[] = [
                     element: <RequireRole minRole="megadmin" />,
                     children: [
                       {
+                        path: 'organizations',
+                        lazy: () => import('@/features/admin/routes/OrganizationsPage'),
+                      },
+                      {
+                        path: 'organizations/:orgId',
+                        lazy: () => import('@/features/admin/routes/OrganizationDetailPage'),
+                      },
+                      {
                         path: 'users-management',
                         lazy: () => import('@/features/admin/routes/UsersManagementPage'),
                       },

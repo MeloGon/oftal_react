@@ -2,9 +2,12 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useRepositories } from '@/app/repositories-context'
 import type {
   AuditLogSearchFilters,
+  CreateBranchInput,
+  CreateCompanyInput,
   CreateManagedUserInput,
   CreateSellerInput,
   SetRoleModulePermissionInput,
+  UpdateBranchInput,
   UpdateManagedUserInput,
   UpdateSellerInput,
 } from '@/domain'
@@ -200,6 +203,15 @@ export function useOrganizationModuleOverridesQuery(organizationId: string | nul
   })
 }
 
+export function useAllModuleOverridesQuery() {
+  const { modulePermissions } = useRepositories()
+
+  return useQuery({
+    queryKey: [...modulePermissionsKeys.all, 'list-all'] as const,
+    queryFn: () => modulePermissions.listOverrides(),
+  })
+}
+
 export function useSetRoleModulePermissionMutation() {
   const { modulePermissions } = useRepositories()
   const queryClient = useQueryClient()
@@ -266,6 +278,54 @@ export function useUpdateSellerMutation() {
         queryClient.invalidateQueries({ queryKey: adminKeys.sellers() }),
         queryClient.invalidateQueries({ queryKey: ['sell'] }),
         queryClient.invalidateQueries({ queryKey: ['sales-history'] }),
+      ])
+    },
+  })
+}
+
+export function useCreateAdminBranchMutation() {
+  const { branches } = useRepositories()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (input: CreateBranchInput) => branches.create(input),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: adminKeys.branches() }),
+        queryClient.invalidateQueries({ queryKey: ['branches'] }),
+      ])
+    },
+  })
+}
+
+export function useUpdateAdminBranchMutation() {
+  const { branches } = useRepositories()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (input: UpdateBranchInput) => branches.update(input),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: adminKeys.branches() }),
+        queryClient.invalidateQueries({ queryKey: ['branches'] }),
+      ])
+    },
+  })
+}
+
+export function useCreateAdminCompanyMutation() {
+  const { branches } = useRepositories()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (input: CreateCompanyInput) => branches.createCompany(input),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: modulePermissionsKeys.organizations() }),
+        queryClient.invalidateQueries({ queryKey: adminKeys.branches() }),
+        queryClient.invalidateQueries({ queryKey: ['branches'] }),
+        queryClient.invalidateQueries({ queryKey: adminKeys.sellers() }),
+        queryClient.invalidateQueries({ queryKey: adminKeys.users() }),
       ])
     },
   })

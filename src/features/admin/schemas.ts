@@ -46,3 +46,9 @@ export const sellerFormSchema = z.object({
 })
 
 export type SellerFormValues = z.infer<typeof sellerFormSchema>
+
+export const adminBranchNameSchema = z.object({
+  name: z.string().trim().min(1, 'Ingresa el nombre.').max(60, 'Máximo 60 caracteres.'),
+})
+
+export type AdminBranchNameFormValues = z.infer<typeof adminBranchNameSchema>

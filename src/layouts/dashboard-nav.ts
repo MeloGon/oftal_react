@@ -1,8 +1,8 @@
 import {
+  Building2,
   ChartColumn,
   Glasses,
   HandCoins,
-  KeyRound,
   LayoutDashboard,
   Palette,
   Receipt,
@@ -173,15 +173,15 @@ export const DASHBOARD_NAV: readonly NavSection[] = [
     title: 'Súper administración',
     items: [
       {
-        label: 'Usuarios',
-        icon: Users,
-        path: ROUTES.usersManagement,
+        label: 'Empresas',
+        icon: Building2,
+        path: ROUTES.organizations,
         minRole: 'megadmin',
       },
       {
-        label: 'Permisos por rol',
-        icon: KeyRound,
-        path: ROUTES.rolePermissions,
+        label: 'Usuarios',
+        icon: Users,
+        path: ROUTES.usersManagement,
         minRole: 'megadmin',
       },
     ],
@@ -277,6 +277,10 @@ const STATIC_PAGE_META: Readonly<Record<string, PageMeta>> = {
     title: 'Sucursales',
     description: 'Crea, renombra y cierra las sucursales de tu empresa.',
   },
+  [ROUTES.organizations]: {
+    title: 'Empresas',
+    description: 'Administra organizaciones, sus sucursales, vendedores y permisos por rol.',
+  },
   [ROUTES.usersManagement]: {
     title: 'Usuarios',
     description: 'Crea, edita y desactiva usuarios; restablece su contraseña.',
@@ -292,6 +296,12 @@ export function getPageMeta(pathname: string): PageMeta {
   const exactMatch = STATIC_PAGE_META[pathname]
   if (exactMatch) {
     return exactMatch
+  }
+  if (pathname.startsWith(`${ROUTES.organizations}/`)) {
+    return {
+      title: 'Empresa',
+      description: 'Sucursales, vendedores y permisos por rol de la empresa seleccionada.',
+    }
   }
   if (pathname.startsWith(`${ROUTES.salesBySeller}/`)) {
     return {

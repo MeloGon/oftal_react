@@ -13,10 +13,11 @@
 
 ## Pendientes de portar a `oftal_web` (Flutter)
 
-| ID    | Fecha      | Feature / Cambio                                                                                           | Rama          | Impacto Backend / BD                                                                                                                              | Estado en `oftal_web` |
-| ----- | ---------- | ---------------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| F-001 | 2026-12-07 | Administración dinámica de permisos de módulos por rol y empresa (Megadmin)                                | `development` | Tabla `rol_modulo_permisos`, `rol_tiene_modulo()`, RPCs `set_role_module_permission` / `reset_role_module_permissions` y sincronización de 7 RPCs | Pendiente             |
-| F-002 | 2026-12-07 | Catálogo de vendedores activos/inactivos (independiente de cuentas) + filtro limpio en Historial de ventas | `development` | Columna `vendedores.activo`, módulo `sellers` en `rol_modulo_permisos`, RPCs `crear_vendedor` / `editar_vendedor` (+ script rollback)             | Pendiente             |
+| ID    | Fecha      | Feature / Cambio                                                                                              | Rama          | Impacto Backend / BD                                                                                                                              | Estado en `oftal_web` |
+| ----- | ---------- | ------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| F-001 | 2026-12-07 | Administración dinámica de permisos de módulos por rol y empresa (Megadmin)                                   | `development` | Tabla `rol_modulo_permisos`, `rol_tiene_modulo()`, RPCs `set_role_module_permission` / `reset_role_module_permissions` y sincronización de 7 RPCs | Pendiente             |
+| F-002 | 2026-12-07 | Catálogo de vendedores activos/inactivos (independiente de cuentas) + filtro limpio en Historial de ventas    | `development` | Columna `vendedores.activo`, módulo `sellers` en `rol_modulo_permisos`, RPCs `crear_vendedor` / `editar_vendedor` (+ script rollback)             | Pendiente             |
+| F-003 | 2026-12-11 | Hub unificado de Empresas para Megadmin (lista + detalle con Tabs: Sucursales, Vendedores y Permisos por rol) | `development` | Ninguno (solo frontend; reutiliza las tablas y RPCs de `F-001` y `F-002`)                                                                         | Pendiente             |
 
 Estados posibles: `Pendiente` · `En progreso` · `Portado` · `Solo React`
 
@@ -118,3 +119,32 @@ final de la **Bitácora** con este formato:
 - En `SellerRemoteDataSourceImpl.listSellers()`, añadir `.eq('activo', true)`.
 - En `SalesHistoryView`, usar la lista de vendedores activos por defecto y añadir un toggle opcional para cargar `sale_sellers()` históricos.
 - Agregar pantalla `SellersView` en la sección `Administración`.
+
+### F-003 · 2026-12-11 — Hub unificado de Empresas para Megadmin
+
+- **Rama:** `development`
+- **Estado en `oftal_web`:** `Pendiente`
+- **Impacto en Backend / Supabase:** Ninguno (solo frontend; reutiliza las tablas y RPCs existentes de organizaciones, sucursales, vendedores y `rol_modulo_permisos`).
+
+**Qué cambia (comportamiento y UX)**
+
+- Nueva sección principal en **Súper administración → Empresas** (`/dashboard/settings/organizations`, exclusiva de `megadmin`), reemplazando el acceso suelto de _Permisos por rol_ en el menú lateral (la ruta `/dashboard/settings/role-permissions` sigue activa por compatibilidad).
+- **Nivel 1 (`OrganizationsPage`):** muestra todas las empresas en tarjetas con sus métricas clave (sucursales abiertas/cerradas, vendedores activos y cantidad de permisos personalizados) + botón **Nueva empresa** (wizard de 3 pasos compartido).
+- **Nivel 2 (`OrganizationDetailPage` — `/dashboard/settings/organizations/:orgId`):** al entrar a una empresa muestra su panel unificado con 3 tabs sincronizados con `?tab=branches|sellers|permissions`:
+  1. **Sucursales:** crear, renombrar, cerrar y reabrir sucursales de esa empresa.
+  2. **Vendedores:** catálogo activo/inactivo de vendedores de esa empresa (un vendedor puede vender en cualquiera de sus sucursales).
+  3. **Permisos por rol:** matriz dinámica de módulos × roles de esa empresa y botón para restablecer por defecto.
+- Los roles `admin` y `supervisor` siguen viendo directamente sus vistas de _Sucursales_ y _Vendedores_ sin selector de empresa, reutilizando los mismos paneles por dentro.
+
+**Archivos clave en `oftal_react`**
+
+- `src/components/shared/CreateCompanyDialog.tsx` y `src/features/branches/components/CreateCompanyDialog.tsx`
+- `src/features/admin/components/OrganizationBranchesPanel.tsx`, `SellersPanel.tsx`, `RolePermissionsPanel.tsx`
+- `src/features/admin/routes/OrganizationsPage.tsx`, `OrganizationDetailPage.tsx`, `SellersPage.tsx`, `RolePermissionsPage.tsx`
+- `src/features/admin/queries.ts`, `src/features/admin/schemas.ts`
+- `src/app/routes.ts`, `src/app/router.tsx`, `src/layouts/dashboard-nav.ts`
+- Tests: `src/features/admin/__tests__/organizations-hub.test.tsx`
+
+**Notas para portar a `oftal_web` (Flutter)**
+
+- Crear `OrganizationsView` (lista + botón Nueva empresa) y `OrganizationDetailView` con `ShadTabs` (`Sucursales`, `Vendedores`, `Permisos por rol`) reutilizando los widgets ya construidos para cada sección.
