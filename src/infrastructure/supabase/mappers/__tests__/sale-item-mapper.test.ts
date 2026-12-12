@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { AppException, getSaleItemDisplay, getSalePaymentStatus } from '@/domain'
+import {
+  AppException,
+  getSaleItemDisplay,
+  getSaleItemDisplayLines,
+  getSalePaymentStatus,
+} from '@/domain'
 import { mapSaleItemRowToDomain } from '../sale-item.mapper'
 
 describe('sale-item.mapper & sale helpers', () => {
@@ -64,6 +69,51 @@ describe('sale-item.mapper & sale helpers', () => {
     expect(getSalePaymentStatus({ balanceDue: 0, paidAmount: 500 })).toBe('paid')
     expect(getSalePaymentStatus({ balanceDue: 500, paidAmount: 0 })).toBe('pending')
     expect(getSalePaymentStatus({ balanceDue: 200, paidAmount: 300 })).toBe('balance')
+  })
+
+  it('desdobla en 2 líneas una fila histórica que trae lente oftálmico y montura juntos', () => {
+    const item = mapSaleItemRowToDomain({
+      id: '240724134007466',
+      venta_id: '240724133836466',
+      id_oftalmico: '191106183347',
+      descripcion: 'OFTALMICOS',
+      diseno: 'PROGRESIVO',
+      linea: null,
+      material: 'RESINA',
+      tecnologia: 'BLUE DEFENSE',
+      serie: null,
+      texto: 'PROGRESIVO POLYCARBONATYO BLUE DEFENSE SERIE',
+      cantidad: '1',
+      precio: 430,
+      id_montura: '230506190103847',
+      montura: null,
+      montura_marca: 'MARIA CRISTINA',
+      montura_modelo: 'MC083',
+      montura_color: 'C1',
+      montura_cantidad: '1',
+      montura_precio: 140,
+      montura_texto: 'MARIA CRISTINA MC083 C1',
+    })
+
+    const lines = getSaleItemDisplayLines(item)
+    expect(lines).toEqual([
+      {
+        key: '240724134007466:lens',
+        kind: 'lens',
+        label: 'OFTALMICOS',
+        sublabel: 'PROGRESIVO / RESINA / BLUE DEFENSE',
+        quantity: '1',
+        price: 430,
+      },
+      {
+        key: '240724134007466:mount',
+        kind: 'mount',
+        label: 'MARIA CRISTINA MC083',
+        sublabel: 'Color: C1',
+        quantity: '1',
+        price: 140,
+      },
+    ])
   })
 
   it('lanza AppException si el registro de venta_items es inválido', () => {

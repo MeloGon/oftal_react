@@ -18,7 +18,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { getErrorMessage, getPaymentMethodLabel, getSaleItemDisplay, type Sale } from '@/domain'
+import {
+  getErrorMessage,
+  getPaymentMethodLabel,
+  getSaleItemDisplayLines,
+  type Sale,
+} from '@/domain'
 import { formatCurrency, formatShortDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useSaleDetailsQuery, useSalePaymentsQuery } from '../queries'
@@ -115,10 +120,9 @@ export function SaleDetailsDialog({ sale, onClose, onRequestPayment }: SaleDetai
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {items.map((item) => {
-                          const display = getSaleItemDisplay(item)
-                          return (
-                            <TableRow key={item.id}>
+                        {items.flatMap((item) =>
+                          getSaleItemDisplayLines(item).map((display) => (
+                            <TableRow key={display.key}>
                               <TableCell className="whitespace-normal">
                                 <p className="font-medium text-foreground">{display.label}</p>
                                 {display.sublabel && (
@@ -134,8 +138,8 @@ export function SaleDetailsDialog({ sale, onClose, onRequestPayment }: SaleDetai
                                 {formatCurrency(display.price)}
                               </TableCell>
                             </TableRow>
-                          )
-                        })}
+                          )),
+                        )}
                       </TableBody>
                       <TableFooter>
                         <TableRow>

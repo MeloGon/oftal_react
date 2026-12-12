@@ -22,7 +22,7 @@ import {
 import {
   getErrorMessage,
   getPaymentMethodLabel,
-  getSaleItemDisplay,
+  getSaleItemDisplayLines,
   getSalePaymentStatus,
   type Sale,
 } from '@/domain'
@@ -128,10 +128,9 @@ export function SellerSaleDetailDialog({ sale, onClose }: SellerSaleDetailDialog
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {items.map((item) => {
-                          const display = getSaleItemDisplay(item)
-                          return (
-                            <TableRow key={item.id}>
+                        {items.flatMap((item) =>
+                          getSaleItemDisplayLines(item).map((display) => (
+                            <TableRow key={display.key}>
                               <TableCell className="whitespace-normal">
                                 <p className="font-medium text-foreground">{display.label}</p>
                                 {display.sublabel && (
@@ -147,8 +146,8 @@ export function SellerSaleDetailDialog({ sale, onClose }: SellerSaleDetailDialog
                                 {formatCurrency(display.price)}
                               </TableCell>
                             </TableRow>
-                          )
-                        })}
+                          )),
+                        )}
                       </TableBody>
                       <TableFooter>
                         <TableRow>

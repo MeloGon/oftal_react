@@ -18,6 +18,7 @@
 | F-001 | 2026-12-07 | Administración dinámica de permisos de módulos por rol y empresa (Megadmin)                                   | `development` | Tabla `rol_modulo_permisos`, `rol_tiene_modulo()`, RPCs `set_role_module_permission` / `reset_role_module_permissions` y sincronización de 7 RPCs | Pendiente             |
 | F-002 | 2026-12-07 | Catálogo de vendedores activos/inactivos (independiente de cuentas) + filtro limpio en Historial de ventas    | `development` | Columna `vendedores.activo`, módulo `sellers` en `rol_modulo_permisos`, RPCs `crear_vendedor` / `editar_vendedor` (+ script rollback)             | Pendiente             |
 | F-003 | 2026-12-11 | Hub unificado de Empresas para Megadmin (lista + detalle con Tabs: Sucursales, Vendedores y Permisos por rol) | `development` | Ninguno (solo frontend; reutiliza las tablas y RPCs de `F-001` y `F-002`)                                                                         | Pendiente             |
+| F-004 | 2026-12-11 | Fix de detalle de ventas históricas combinadas (lente + montura en la misma fila de `venta_items`)            | `development` | Ninguno (solo visualización frontend en diálogos de detalle y recibo PDF)                                                                         | Pendiente             |
 
 Estados posibles: `Pendiente` · `En progreso` · `Portado` · `Solo React`
 
@@ -148,3 +149,27 @@ final de la **Bitácora** con este formato:
 **Notas para portar a `oftal_web` (Flutter)**
 
 - Crear `OrganizationsView` (lista + botón Nueva empresa) y `OrganizationDetailView` con `ShadTabs` (`Sucursales`, `Vendedores`, `Permisos por rol`) reutilizando los widgets ya construidos para cada sección.
+
+### F-004 · 2026-12-11 — Fix de visualización para filas históricas combinadas en `venta_items`
+
+- **Rama:** `development`
+- **Estado en `oftal_web`:** `Pendiente`
+- **Impacto en Backend / Supabase:** Ninguno (solo capa de dominio/visualización en frontend).
+
+**Qué cambia (comportamiento y UX)**
+
+- En ventas históricas (~13,879 filas de `venta_items`), una sola fila contenía simultáneamente los datos del lente/oftálmico (`descripcion`, `diseno`, `material`, `tecnologia`, `precio`) y de la montura (`montura_marca`, `montura_modelo`, `montura_color`, `montura_precio`).
+- `getSaleItemDisplayLines(item)` ahora desdobla esa fila en **2 renglones** independientes (uno para el lente con sus especificaciones y precio, y otro para la montura con marca/modelo/color y su precio), haciendo que el desglose sea completo y cuadre con el Total de la venta.
+- Aplicado en **Historial de ventas** (`SaleDetailsDialog`), **Ventas por vendedor** (`SellerSaleDetailDialog`) y **Recibo PDF** (`downloadSaleDetailsReceiptPdf`).
+
+**Archivos clave en `oftal_react`**
+
+- `src/domain/sale.ts` (`getSaleItemDisplayLines`)
+- `src/features/sales-history/components/SaleDetailsDialog.tsx`
+- `src/features/reports/components/SellerSaleDetailDialog.tsx`
+- `src/lib/receipt-pdf.ts`
+- `src/infrastructure/supabase/mappers/__tests__/sale-item-mapper.test.ts`
+
+**Notas para portar a `oftal_web` (Flutter)**
+
+- En `lib/features/sales_history/views/dialogs/sale_details_dialog.dart` y `lib/shared/services/receipt_pdf_service.dart`, replicar el desdoblamiento cuando un `SalesDetailsModel` traiga tanto datos de lente/oftálmico como de montura en la misma fila.

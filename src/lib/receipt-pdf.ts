@@ -1,4 +1,9 @@
-import { getSaleItemDisplay, type CreateSaleLineInput, type Sale, type SaleItem } from '@/domain'
+import {
+  getSaleItemDisplayLines,
+  type CreateSaleLineInput,
+  type Sale,
+  type SaleItem,
+} from '@/domain'
 import { formatShortDate } from './format'
 
 export interface SaleReceiptSnapshot {
@@ -48,14 +53,13 @@ function normalizeCreateLine(line: CreateSaleLineInput): NormalizedReceiptLine {
   }
 }
 
-function normalizeSaleItem(item: SaleItem): NormalizedReceiptLine {
-  const display = getSaleItemDisplay(item)
-  return {
+function normalizeSaleItem(item: SaleItem): NormalizedReceiptLine[] {
+  return getSaleItemDisplayLines(item).map((display) => ({
     quantity: display.quantity,
     description: display.label,
     subline: display.sublabel,
     price: display.price,
-  }
+  }))
 }
 
 async function generateThermalReceiptPdf(
@@ -244,5 +248,5 @@ export async function downloadSaleDetailsReceiptPdf({
   sale,
   items,
 }: SaleDetailsReceiptSnapshot): Promise<void> {
-  await generateThermalReceiptPdf(sale, items.map(normalizeSaleItem))
+  await generateThermalReceiptPdf(sale, items.flatMap(normalizeSaleItem))
 }
